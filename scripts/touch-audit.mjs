@@ -32,7 +32,7 @@ const sk = (i) => `${lv.rm[i]}:${Math.floor(i / lv.w)}`;
 const sliceOf = (i) => lv.rm.map((_, j) => j).filter((j) => lv.rm[j] >= 0 && sk(j) === sk(i));
 const free = (i) => lv.rm[i] >= 0 && lv.giv[i] === '.' && !sliceOf(i).some((j) => lv.giv[j] !== '.');
 const centre = (i) => [geo.x + ((i % n) + 0.5) * t, geo.y + (Math.floor(i / n) + 0.5) * t];
-const state = () => pg.evaluate(() => ({ boat: [...document.querySelectorAll('[data-role=puddle]')].map((e) => +e.dataset.cell).sort((a, b) => a - b), water: [...document.querySelectorAll('[data-role=dry]')].map((e) => +e.dataset.cell).sort((a, b) => a - b) }));
+const state = async () => { const s = await pg.evaluate(() => ({ boat: [...document.querySelectorAll('[data-role=puddle]')].map((e) => +e.dataset.cell).sort((a, b) => a - b), water: [...document.querySelectorAll('[data-role=dry]')].map((e) => +e.dataset.cell).sort((a, b) => a - b) })); const f = (a) => a.filter((i) => lv.giv[i] === '.'); return { boat: f(s.boat), water: f(s.water) }; }; // はじめのしるしは 数えない
 const undo = async () => { await pg.evaluate(() => { const e = document.querySelector('.undo-btn'); if (!e.disabled) e.click(); }); };
 const gesture = async (pts, sigma, r) => {
   const rho = 0.8, k = Math.sqrt(1 - rho * rho);
