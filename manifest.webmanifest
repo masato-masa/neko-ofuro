@@ -1,0 +1,35 @@
+{
+  "name": "ねこのおふろ",
+  "short_name": "おふろ",
+  "start_url": "/neko-ofuro/",
+  "scope": "/neko-ofuro/",
+  "display": "standalone",
+  "background_color": "#f6f5ef",
+  "theme_color": "#f6f5ef",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/neko-ofuro/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/neko-ofuro/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/neko-ofuro/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/neko-ofuro/",
+  "description": "おふろごとに水の高さを決めるパズル。手筋が順に登場。全 40 面。",
+  "lang": "ja",
+  "categories": [
+    "games",
+    "puzzle"
+  ]
+}
