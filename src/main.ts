@@ -1,13 +1,20 @@
 import './styles/base.css';
 import './styles/game.css';
 import './styles/menu.css';
+import { installDefs } from './ui/art.ts';
 import { Router } from './ui/router.ts';
+import { sfx } from './ui/sfx.ts';
 import { Progress } from './ui/storage.ts';
 import { renderGame } from './ui/screens/game.ts';
 import { renderHome } from './ui/screens/home.ts';
 import { renderSelect } from './ui/screens/select.ts';
 
+installDefs();
 const app = document.querySelector<HTMLElement>('#app')!;
+// 画面の ボタンは どこでも ちいさな 音と 触覚（盤の タップは game.ts が 水の 音を 鳴らす）
+document.addEventListener('click', (ev) => {
+  if ((ev.target as HTMLElement).closest('.home-btn, .icon-btn, .tool, .level-card:not(.locked), .mode-btn, .sheet-btn, .sheet-row')) sfx.ui();
+});
 const store = new Progress();
 const router = new Router();
 let cleanup: (() => void) | null = null;

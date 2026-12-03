@@ -34,13 +34,14 @@
   white-space: nowrap;
 }
 
-/* 盤。大きさは JS が決める（SVG の width / height）。操作で 1px も動かない。 */
+/* 盤。大きさは JS が決める（SVG の width / height）。操作で 1px も動かない。
+   にゃんどくと同じ「白い カード」（角丸 16・影は ごく うすく）の 中に、タイルと 木の ふちの おふろを 置く。 */
 .stage {
   flex: none;
   position: relative;
-  border-radius: 14px;
-  background: #dfd0ae;
-  box-shadow: 0 2px 10px rgb(120 90 50 / 0.22);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs), 0 12px 28px rgb(115 80 86 / 0.1);
   transition: box-shadow 0.4s;
 }
 .board {
@@ -50,34 +51,120 @@
   display: block;
   touch-action: none;
   cursor: pointer;
-  border-radius: 14px;
+  border-radius: var(--card-radius);
   overflow: hidden;
 }
-.stage:has(.board.solved) {
-  box-shadow: 0 0 0 3px #f3c55a, 0 4px 18px rgb(243 197 90 / 0.55);
-}
-.pc {
-  will-change: transform;
+.stage.solved {
+  box-shadow: 0 0 0 3px #f3c55a, 0 6px 22px rgb(243 197 90 / 0.5);
 }
 .pc-in {
-  transform-box: fill-box;
-  transform-origin: 50% 55%;
-}
-.pc-in.pop {
-  animation: pop-in 0.34s cubic-bezier(0.34, 1.7, 0.5, 1) both;
-}
-@keyframes pop-in {
-  from {
-    transform: scale(0.72);
-  }
+  transform-box: view-box;
 }
 .pc-in.win {
   animation: hop 0.6s var(--wd, 0.4s) cubic-bezier(0.34, 1.6, 0.5, 1) 2 both;
 }
 @keyframes hop {
   30% {
-    transform: translateY(-9px) scale(1.1);
+    transform: translateY(-9px) scale(1.06);
   }
+}
+
+/* 水面の 波（2 枚。1 周で ちょうど 波長ぶん ずれるので つなぎめが 見えない。位相は 全マスで そろえる） */
+.wv1,
+.wv2 {
+  will-change: transform;
+}
+.wv1.wv {
+  animation: wave 2.6s linear infinite;
+}
+.wv2.wvb {
+  animation: wave 3.4s linear infinite reverse;
+}
+@keyframes wave {
+  to {
+    transform: translateX(calc(-1 * var(--wl, 12px)));
+  }
+}
+
+/* 湯気（盤の 上を ゆっくり のぼる）。クリアで こく なる */
+.steam {
+  position: absolute;
+  z-index: 0;
+  bottom: 100%;
+  left: 12%;
+  width: 56px;
+  height: 56px;
+  margin-bottom: -22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0));
+  opacity: 0;
+  pointer-events: none;
+  animation: steam-up 5.2s ease-out infinite;
+}
+.steam.s1 {
+  left: 36%;
+  width: 70px;
+  height: 70px;
+  animation-delay: 1.4s;
+  animation-duration: 6s;
+}
+.steam.s2 {
+  left: 60%;
+  animation-delay: 2.8s;
+}
+.steam.s3 {
+  left: 80%;
+  width: 48px;
+  height: 48px;
+  animation-delay: 4s;
+  animation-duration: 5.6s;
+}
+@keyframes steam-up {
+  0% {
+    opacity: 0;
+    transform: translate(0, 10px) scale(0.7);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -46px) scale(1.5);
+  }
+}
+.stage.solved .steam {
+  animation-duration: 3.2s;
+}
+
+/* クリアの あわ（盤の 中を のぼって はじける） */
+.foam {
+  position: absolute;
+  z-index: 3;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.95), rgb(217 241 255 / 0.28) 55%, rgb(140 207 242 / 0.6));
+  border: 1.5px solid rgb(120 190 230 / 0.7);
+  pointer-events: none;
+  opacity: 0;
+  animation: foam-up 2.8s ease-in forwards;
+}
+@keyframes foam-up {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), -150px) scale(1.15);
+  }
+}
+.win-cat {
+  transform-box: view-box;
 }
 .err-in {
   animation: fade-in 0.2s ease-out both;
@@ -105,30 +192,6 @@
   50% {
     transform: scale(1.2);
     box-shadow: 0 0 0 7px rgb(255 157 46 / 0.35);
-  }
-}
-
-.spark {
-  position: absolute;
-  z-index: 12;
-  color: #ffcf4a;
-  font-size: 18px;
-  font-style: normal;
-  pointer-events: none;
-  text-shadow: 0 0 6px rgb(255 255 255 / 0.9);
-  animation: twinkle 1.2s ease-out both;
-}
-@keyframes twinkle {
-  from {
-    transform: scale(0) rotate(0deg);
-    opacity: 1;
-  }
-  60% {
-    opacity: 1;
-  }
-  to {
-    transform: scale(1.5) rotate(120deg) translateY(-14px);
-    opacity: 0;
   }
 }
 
@@ -199,32 +262,61 @@
   }
 }
 
-/* クリア */
+/* クリア（にゃんどくの バナーと おなじ 寸法: 角丸 22・padding 28/34/30・見出し 22px） */
 .message-card {
   text-align: center;
+  align-items: center;
+  gap: 4px;
+  padding: 18px 28px 26px;
+  min-width: 258px;
+  max-width: 340px;
+  background: var(--surface);
+  overflow: visible;
+}
+.game-message {
+  animation: ov-in 0.2s var(--ease) both;
+}
+@keyframes ov-in {
+  from {
+    opacity: 0;
+  }
+}
+.message-art {
+  width: 150px;
+  height: 130px;
+  margin: -34px 0 -4px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 6px 10px rgb(115 80 86 / 0.18));
+}
+.win-tub {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 .message-title {
-  margin: 0 0 6px;
-  font-size: 1.5rem;
+  margin: 4px 0 2px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--title);
 }
 .message-stars {
   margin: 2px 0;
-  font-size: 2rem;
+  font-size: 2.1rem;
+  line-height: 1.2;
   letter-spacing: 6px;
-  animation: bounce 720ms 300ms cubic-bezier(0.34, 1.7, 0.5, 1) both;
+  text-shadow: 0 2px 0 rgb(243 197 90 / 0.25);
 }
-@keyframes bounce {
-  from {
-    transform: scale(0.5) translateY(14px);
-    opacity: 0;
-  }
+.message-stars .star {
+  color: #e9e1da;
+}
+.message-stars .star.on {
+  color: var(--star);
 }
 .message-sub {
   margin: 2px 0 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .message-sub:empty {
   height: 8px;
@@ -233,15 +325,22 @@
 .message-buttons {
   display: grid;
   gap: 8px;
+  width: 100%;
 }
 @media (prefers-reduced-motion: reduce) {
-  .message-stars,
+  .game-message,
   .pc-in,
   .hint-ring,
   .err-in,
   .tool.need,
-  .spark {
+  .steam,
+  .foam,
+  .wv1,
+  .wv2 {
     animation: none !important;
+  }
+  .steam {
+    display: none;
   }
   .stage {
     transition: none;
@@ -313,10 +412,6 @@
   line-height: 1.2;
 }
 
-.pc-in {
-  transform-box: fill-box;
-  transform-origin: 50% 55%;
-}
 .ln {
   transition: stroke 0.3s;
 }
@@ -334,6 +429,10 @@
   box-shadow: var(--shadow-xs);
 }
 .mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   min-width: 54px;
   height: 40px;
   padding: 0 10px;
@@ -344,6 +443,20 @@
   font: 700 14px/1 var(--font);
   cursor: pointer;
   transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.mode-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.mode-btn[data-brush='2'] svg {
+  color: #6cc3ea;
+}
+.mode-btn[aria-pressed='true'] svg {
+  color: #fff;
+}
+.mode-btn:active {
+  transform: scale(0.95);
 }
 .mode-btn[aria-pressed='true'] {
   background: var(--accent);

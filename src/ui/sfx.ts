@@ -73,47 +73,102 @@ const buzz = (ms: number | number[]): void => {
   }
 };
 
+let noiseBuf: AudioBuffer | null = null;
+/** 水しぶきの もと（ホワイトノイズを フィルタに とおす） */
+function noise(dur: number, vol: number, at: number, from: number, to: number, q = 1, type: BiquadFilterType = 'bandpass'): void {
+  const c = audio();
+  if (!c || !master) return;
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.5), c.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t0 = c.currentTime + at;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = c.createBiquadFilter();
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(from, t0);
+  f.frequency.exponentialRampToValueAtTime(Math.max(60, to), t0 + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.012, dur / 3));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(master);
+  src.start(t0);
+  src.stop(t0 + dur + 0.03);
+}
+
+/** 水の しずく: 気泡の 共鳴（音が すばやく 上がる）+ 小さな しぶき */
+function drop(f: number, vol: number, at = 0): void {
+  tone(f, 0.16, 'sine', vol, at, f * 1.9, 3600);
+  tone(f * 2.02, 0.07, 'sine', vol * 0.25, at, f * 3, 5000);
+}
+/** ベルの ような 音（部分音を 重ねる） */
+function bell(f: number, vol: number, at: number, dur = 0.9): void {
+  tone(f, dur, 'sine', vol, at, 0, 5200);
+  tone(f * 2.76, dur * 0.5, 'sine', vol * 0.28, at, 0, 6000);
+  tone(f * 5.4, dur * 0.25, 'sine', vol * 0.1, at, 0, 7000);
+}
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+
 export const sfx = {
-  /** みずを おいた（ぽちゃん。ふやすほど 音が 高く） */
+  /** みずを おいた（ぽちゃん。ふえるほど 音階で 上がる） */
   puddle(k = 0): void {
     if (!gate('puddle', 25)) return;
-    const f = 330 * Math.pow(2, (k % 8) / 12);
-    tone(f * 1.6, 0.11, 'sine', 0.08, 0, f * 0.7, 2400);
-    tone(f * 2.4, 0.06, 'sine', 0.04, 0.03, f, 3000);
+    const f = 300 * Math.pow(2, PENTA[k % PENTA.length]! / 12);
+    drop(f, 0.1);
+    noise(0.07, 0.035, 0, 3200, 900, 0.8);
     buzz(6);
   },
-  /** 消した */
+  /** 消した（みずが ひく「すっ」） */
   erase(): void {
     if (!gate('erase', 30)) return;
-    tone(420, 0.07, 'sine', 0.045, 0, 300, 2400);
+    tone(380, 0.1, 'sine', 0.05, 0, 190, 1800);
+    noise(0.09, 0.02, 0, 2400, 500, 0.7);
+    buzz(3);
   },
-  /** くうきの しるし（ぽん） */
+  /** くうきの しるし（しゃぼん玉の ぷくっ） */
   dry(): void {
     if (!gate('dry', 30)) return;
-    tone(520, 0.06, 'triangle', 0.045, 0, 440, 2200);
+    tone(640, 0.09, 'sine', 0.06, 0, 980, 3200);
+    tone(1300, 0.04, 'triangle', 0.025, 0.07, 1700, 4200);
+    buzz(4);
   },
-  /** ルール違反が ふえた */
+  /** ルール違反が ふえた（やさしい「ぼこっ」） */
   wrong(): void {
     if (!gate('wrong', 250)) return;
-    tone(170, 0.1, 'square', 0.025, 0, 120, 700);
+    tone(210, 0.12, 'triangle', 0.05, 0, 130, 900);
+    tone(160, 0.16, 'triangle', 0.04, 0.09, 105, 800);
     buzz(14);
   },
   back(): void {
     if (!gate('back', 30)) return;
-    tone(330, 0.07, 'sine', 0.045, 0, 220, 2400);
+    tone(420, 0.09, 'sine', 0.045, 0, 250, 2000);
+    noise(0.07, 0.015, 0, 2000, 600, 0.7);
   },
   hint(): void {
-    tone(880, 0.12, 'sine', 0.08, 0, 0, 3000);
-    tone(1318.5, 0.2, 'sine', 0.07, 0.1, 0, 3000);
+    bell(880, 0.06, 0, 0.5);
+    bell(1318.5, 0.055, 0.1, 0.6);
     buzz(10);
   },
-  /** できあがり */
+  /** 画面の ボタン（ちいさな こつん） */
+  ui(): void {
+    if (!gate('ui', 40)) return;
+    tone(520, 0.05, 'sine', 0.035, 0, 420, 2600);
+    buzz(3);
+  },
+  /** クリアの ★ ひとつ */
+  star(i = 0): void {
+    bell(659.25 * Math.pow(2, PENTA[i * 2]! / 12), 0.07, 0, 0.7);
+    buzz(8);
+  },
+  /** できあがり（しずくの アルペジオ + ベル + 湯の ざわめき） */
   clear(): void {
-    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => {
-      const f = 523.25 * Math.pow(2, s / 12);
-      tone(f, 0.5, 'triangle', 0.075, 0.05 + i * 0.09, 0, 3400);
-      tone(f * 2, 0.3, 'sine', 0.025, 0.07 + i * 0.09);
-    });
+    [0, 2, 4, 7, 9, 12, 16].forEach((st2, i) => drop(392 * Math.pow(2, st2 / 12), 0.07, i * 0.075));
+    [0, 4, 7, 12].forEach((st2, i) => bell(523.25 * Math.pow(2, st2 / 12), 0.05, 0.45 + i * 0.12, 1.2));
+    noise(0.9, 0.012, 0.1, 4200, 1200, 0.6);
     buzz([30, 40, 60]);
   },
 };

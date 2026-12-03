@@ -1,7 +1,9 @@
 import { getLevel, nextLevelId, worldIndexOf } from '../../levels.ts';
 import { R, cellsOf, doneLines, errorsOf, hintFor, initSv, isSolved, levelAllow, lineProgress, puzOf, svOf, tipFor, type Errs, type Hint } from '../../logic.ts';
-import { EDGE, STAGE, TILE, bubbleCell, clueCat, rockCell, waterCell } from '../art.ts';
-import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
+import { animate } from 'motion';
+import { bathCat, bubbleCell, clueCat, mix, noiseImage, rockCell, tileCell, tubSvg, waterBoardCell } from '../art.ts';
+import { iconBack, iconBubble, iconDrop, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
+import { applyBg, themeOf } from '../theme.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
 import { Stroke, type Env } from '../touch.ts';
@@ -12,7 +14,12 @@ const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduc
 
 const MAX_T = 64; // 1 マスの最大（px）
 const MIN_T = 22;
-const PAD = 3; // 盤の ふちの 余白（px）
+const PAD_MIN = 3; // 盤の ふちの 余白（px）。すきまが あるときだけ PAD_MAX まで ひろげる
+const PAD_MAX = 14;
+const WAVE_MS = 2600; // 水面の 波が 1 まわりする 時間
+const SPRING_PUT = { type: 'spring', stiffness: 620, damping: 20, mass: 0.7 } as const; // にゃんどくの 猫を おく バネ
+const SPRING_MARK = { type: 'spring', stiffness: 760, damping: 28, mass: 0.6 } as const;
+const SPRING_CARD = { type: 'spring', stiffness: 420, damping: 26 } as const;
 const GUT = 0.82; // ふちの かずの 帯の 幅（マスの 何倍か）
 const SVGNS = 'http://www.w3.org/2000/svg';
 const HINT = '#ff9d2e';
@@ -28,6 +35,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const li = Number(level.id.split('-')[1]) - 1;
   const next = nextLevelId(level.id);
   const noMotion = reduced();
+  const th = themeOf(wi);
+  applyBg(th.bg);
   const P = puzOf(level);
   const allow = levelAllow(wi, li);
 
@@ -45,6 +54,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   let overlayTimer = 0;
   let t = 36;
   let g = 30; // ふちの かずの 帯（px）
+  let pad = PAD_MIN;
   let brush: 1 | 2 = 2;
   let errs: Errs = { cells: new Set(), lines: new Set() };
   const saved = deps.store.progress(level.id);
@@ -75,12 +85,12 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         </div>
         <div class="status-bar"><span class="stat prog" aria-label="かずの ようす"></span></div>
       </header>
-      <div class="board-wrap"><div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。おふろの マスを タップして みずを おく。なぞると まとめて おける"></svg></div><p class="msg" aria-live="polite"></p></div>
+      <div class="board-wrap"><div class="stage"><i class="steam s0"></i><i class="steam s1"></i><i class="steam s2"></i><i class="steam s3"></i><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。おふろの マスを タップして みずを おく。なぞると まとめて おける"></svg></div><p class="msg" aria-live="polite"></p></div>
       <p class="sr-only" aria-live="polite"></p>
       <footer class="footer tools">
         <div class="mode" role="group" aria-label="おく もの">
-          <button class="mode-btn" type="button" data-brush="2" aria-pressed="true">みず</button>
-          <button class="mode-btn" type="button" data-brush="1" aria-pressed="false">くうき</button>
+          <button class="mode-btn" type="button" data-brush="2" aria-pressed="true">${iconDrop()}みず</button>
+          <button class="mode-btn" type="button" data-brush="1" aria-pressed="false">${iconBubble()}くうき</button>
         </div>
         <button class="tool undo-btn" type="button" aria-label="ひとつもどす" disabled>${iconUndo()}</button>
         <button class="tool retry-btn" type="button" aria-label="やりなおし">${iconReset()}</button>
@@ -88,7 +98,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
-          <p class="message-title">ぜんぶ できあがった！</p>
+          <div class="message-art">${tubSvg(th, { w: 300, cat: true, filter: false, cls: 'win-tub' })}</div>
+          <p class="message-title">いいゆ だった！</p>
           <p class="message-stars"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
@@ -116,15 +127,18 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     return e;
   };
   // レイヤー: タイル → みず → くうきの しるし → おふろの 線 → 猫（かず）→ まちがい → ヒント
+  const defs = mk('defs', {}, board);
+  const defsW = mk('defs', {}, board);
   const gBg = mk('g', { class: 'l-bg' }, board);
   const gPud = mk('g', { class: 'l-pud', 'pointer-events': 'none' }, board);
   const gMark = mk('g', { class: 'l-mark', 'pointer-events': 'none' }, board);
   const gLine = mk('g', { class: 'l-line', 'pointer-events': 'none' }, board);
   const gCat = mk('g', { class: 'l-cat', 'pointer-events': 'none' }, board);
+  const gWin = mk('g', { class: 'l-win', 'pointer-events': 'none' }, board);
   const gErr = mk('g', { class: 'l-err', 'pointer-events': 'none' }, board);
   const gHint = mk('g', { class: 'l-hint', 'pointer-events': 'none' }, board);
-  const ox = (i: number): number => PAD + (i % w) * t;
-  const oy = (i: number): number => PAD + g + Math.floor(i / w) * t;
+  const ox = (i: number): number => pad + (i % w) * t;
+  const oy = (i: number): number => pad + g + Math.floor(i / w) * t;
   const rad = (): number => Math.max(2, t * 0.1);
   const rc = (i: number): number => P.rm[i]!;
   // おふろの 色（となりあう おふろは ちがう 色）
@@ -138,7 +152,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       }
       let c = 0;
       while (used.has(c)) c++;
-      out[r] = c % TILE.length;
+      out[r] = c % th.tiles.length;
     }
     return out;
   })();
@@ -151,25 +165,26 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const drawFloor = (): void => {
     gBg.replaceChildren();
     gLine.replaceChildren();
-    const W = w * t + g + PAD * 2;
-    const H = h * t + g + PAD * 2;
-    mk('rect', { x: 0, y: 0, width: W, height: H, rx: 12, fill: STAGE }, gBg);
+    const gx = pad;
+    const gy = pad + g;
+    const gw = w * t;
+    const gh = h * t;
+    defs.innerHTML =
+      th.tiles.map((c, k) => `<linearGradient id="tl${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(c, '#ffffff', 0.45)}"/><stop offset="1" stop-color="${mix(c, th.grout, 0.38)}"/></linearGradient>`).join('') +
+      `<pattern id="nz" width="96" height="96" patternUnits="userSpaceOnUse"><image href="${noiseImage()}" width="96" height="96"/></pattern>` +
+      `<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${th.woodHi}"/><stop offset=".5" stop-color="${th.wood}"/><stop offset="1" stop-color="${th.woodLo}"/></linearGradient>`;
+    let f = '';
+    const lane = Math.min(10, g / 2);
+    f += `<rect x="${gx}" y="${pad}" width="${gw}" height="${g - 3}" rx="${lane}" fill="${th.plate}" />`;
+    f += `<rect x="${gx + gw + 3}" y="${gy}" width="${g - 3}" height="${gh}" rx="${lane}" fill="${th.plate}" />`;
+    f += `<rect x="${gx}" y="${gy + 2.5}" width="${gw}" height="${gh}" rx="${Math.max(3, t * 0.14)}" fill="${th.woodLo}" fill-opacity=".22" />`;
     for (let i = 0; i < P.N; i++) {
-      if (rc(i) < 0) {
-        mk('rect', { x: ox(i), y: oy(i), width: t, height: t, fill: '#e4ddd0', 'data-role': 'rock', 'data-cell': i }, gBg);
-        const rk = mk('g', { transform: `translate(${ox(i)} ${oy(i)})`, 'data-role': 'rockart', 'data-cell': i }, gBg);
-        rk.innerHTML = rockCell(t);
-      } else mk('rect', { x: ox(i), y: oy(i), width: t, height: t, fill: TILE[tint[rc(i)]!]!, 'data-role': 'cell', 'data-cell': i }, gBg);
+      if (rc(i) < 0) f += `<rect x="${ox(i)}" y="${oy(i)}" width="${t}" height="${t}" fill="${mix(th.grout, '#8f897e', 0.3)}" data-role="rock" data-cell="${i}" /><g transform="translate(${ox(i)} ${oy(i)})" data-role="rockart" data-cell="${i}">${rockCell(t)}</g>`;
+      else f += `<g data-role="cell" data-cell="${i}">${tileCell(ox(i), oy(i), t, tint[rc(i)]!, th)}</g>`;
     }
-    let d = '';
-    for (let i = 0; i < P.N; i++) {
-      const r = Math.floor(i / w);
-      const c = i % w;
-      if (rc(i) < 0) continue;
-      if (c < w - 1 && rc(i) === rc(i + 1)) d += `M${ox(i) + t} ${oy(i)}v${t}`;
-      if (r < h - 1 && rc(i) === rc(i + w)) d += `M${ox(i)} ${oy(i) + t}h${t}`;
-    }
-    mk('path', { d, stroke: '#00000014', 'stroke-width': 1, fill: 'none' }, gLine);
+    f += `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="url(#nz)" pointer-events="none" />`;
+    gBg.innerHTML = f;
+    // おふろの ふち（木）: かげ → 木 → ハイライト。外わくは すこし 太く
     let e = '';
     for (let i = 0; i < P.N; i++) {
       const r = Math.floor(i / w);
@@ -177,46 +192,85 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       if (c < w - 1 && rc(i) !== rc(i + 1)) e += `M${ox(i) + t} ${oy(i)}v${t}`;
       if (r < h - 1 && rc(i) !== rc(i + w)) e += `M${ox(i)} ${oy(i) + t}h${t}`;
     }
-    const sw = Math.max(2, t * 0.085);
-    mk('path', { d: e, stroke: EDGE, 'stroke-width': sw, 'stroke-linecap': 'round', fill: 'none' }, gLine);
-    mk('rect', { x: PAD, y: PAD + g, width: w * t, height: h * t, rx: 4, fill: 'none', stroke: EDGE, 'stroke-width': sw * 1.15 }, gLine);
+    const sw = Math.max(2.4, t * 0.1);
+    const rr = Math.max(4, t * 0.16);
+    const frame = `M${gx + rr} ${gy}H${gx + gw - rr}Q${gx + gw} ${gy} ${gx + gw} ${gy + rr}V${gy + gh - rr}Q${gx + gw} ${gy + gh} ${gx + gw - rr} ${gy + gh}H${gx + rr}Q${gx} ${gy + gh} ${gx} ${gy + gh - rr}V${gy + rr}Q${gx} ${gy} ${gx + rr} ${gy}Z`;
+    const stroke = (d: string, color: string, wd: number, op = 1, dx = 0, dy = 0): void => {
+      mk('path', { d, stroke: color, 'stroke-width': wd, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-opacity': op, fill: 'none', transform: dx || dy ? `translate(${dx} ${dy})` : '' }, gLine);
+    };
+    stroke(e, th.woodLo, sw + 1.2, 0.3, 0, sw * 0.28);
+    stroke(frame, th.woodLo, sw * 1.2 + 1.2, 0.3, 0, sw * 0.3);
+    stroke(e, th.wood, sw);
+    stroke(frame, 'url(#rim)', sw * 1.2);
+    stroke(e, th.woodHi, sw * 0.3, 0.85, -sw * 0.16, -sw * 0.18);
+    stroke(frame, th.woodHi, sw * 0.32, 0.8, 0, -sw * 0.2);
   };
-  const drawMarks = (): void => {
+  const dryEls = new Set<number>();
+  const drawMarks = (animateNew: boolean): void => {
     gMark.replaceChildren();
+    const now = new Set<number>();
     for (let i = 0; i < P.N; i++) {
       if (st[i] !== 1) continue;
+      now.add(i);
       const bad = errs.cells.has(i);
       const fixed = P.lock[P.sOf[i]!] === 1;
-      const e = mk('g', { transform: `translate(${ox(i)} ${oy(i)})`, 'data-role': 'dry', 'data-cell': i }, gMark);
-      if (bad) e.innerHTML = `<rect x="1.5" y="1.5" width="${t - 3}" height="${t - 3}" rx="${rad()}" fill="#e5484d" fill-opacity="0.14" stroke="#d12f3a" stroke-width="2" />`;
-      e.innerHTML += bubbleCell(t, fixed ? '#8f7d58' : '#b7a47e', bad, fixed);
+      const e = mk('g', { 'data-role': 'dry', 'data-cell': i }, gMark);
+      let inner = `<g class="pc-in" style="transform-origin:${ox(i) + t / 2}px ${oy(i) + t / 2}px">`;
+      if (bad) inner += `<rect x="${ox(i) + 1.5}" y="${oy(i) + 1.5}" width="${t - 3}" height="${t - 3}" rx="${rad()}" fill="#e5484d" fill-opacity="0.14" stroke="#d12f3a" stroke-width="2" />`;
+      inner += `<g transform="translate(${ox(i)} ${oy(i)})">${bubbleCell(t, fixed ? '#6f93ad' : '', bad, fixed, th)}</g></g>`;
+      e.innerHTML = inner;
+      if (animateNew && !noMotion && !dryEls.has(i)) animate(e.firstElementChild as SVGElement, { scale: [0.3, 1], opacity: [0.2, 1] }, SPRING_MARK);
     }
+    dryEls.clear();
+    for (const i of now) dryEls.add(i);
   };
-  const drawWater = (): void => {
+  const wetEls = new Set<number>();
+  const drawWater = (animateNew: boolean): void => {
     gPud.replaceChildren();
+    const y0 = new Map<number, number>();
+    const y1 = new Map<number, number>();
     for (let i = 0; i < P.N; i++) {
       if (st[i] !== 2) continue;
-      const up = i >= w && rc(i - w) === rc(i) && st[i - w] === 2;
-      const grp = mk('g', { transform: `translate(${ox(i)} ${oy(i)})`, 'data-role': 'puddle', 'data-cell': i }, gPud);
-      grp.innerHTML = `<g class="pc-in">${waterCell(t, !up, errs.cells.has(i), P.lock[P.sOf[i]!] === 2)}</g>`;
+      const r = rc(i);
+      y0.set(r, Math.min(y0.get(r) ?? 1e9, oy(i)));
+      y1.set(r, Math.max(y1.get(r) ?? -1, oy(i) + t));
     }
+    defsW.innerHTML = [...y0].map(([r, a]) => `<linearGradient id="wg${r}" gradientUnits="userSpaceOnUse" x1="0" y1="${a}" x2="0" y2="${y1.get(r)! + t * 0.2}"><stop offset="0" stop-color="${th.water[0]}"/><stop offset=".5" stop-color="${th.water[1]}"/><stop offset="1" stop-color="${th.water[2]}"/></linearGradient>`).join('');
+    const phase = performance.now() % WAVE_MS;
+    const now = new Set<number>();
+    let k = 0;
+    for (let i = 0; i < P.N; i++) {
+      if (st[i] !== 2) continue;
+      now.add(i);
+      const up = i >= w && rc(i - w) === rc(i) && st[i - w] === 2;
+      const left = i % w > 0 && rc(i - 1) === rc(i) && st[i - 1] === 2;
+      const grp = mk('g', { 'data-role': 'puddle', 'data-cell': i }, gPud);
+      grp.innerHTML = `<g class="pc-in" style="transform-origin:${ox(i) + t / 2}px ${oy(i) + t}px">${waterBoardCell(ox(i), oy(i), t, { top: !up, bad: errs.cells.has(i), fixed: P.lock[P.sOf[i]!] === 2, gid: `wg${rc(i)}`, th, phase, k: i, lit: !left, anim: !noMotion })}</g>`;
+      if (animateNew && !noMotion && !wetEls.has(i)) animate(grp.firstElementChild as SVGElement, { scaleY: [0.35, 1], scaleX: [0.94, 1], opacity: [0.3, 1] }, { ...SPRING_PUT, delay: Math.min(k++, 6) * 0.02 });
+    }
+    wetEls.clear();
+    for (const i of now) wetEls.add(i);
   };
   const hintLines = (): Set<number> => (curHint && curHint.kind === 'move' ? new Set(curHint.lines) : new Set());
-  const drawCats = (): void => {
+  let prevDone = new Set<number>();
+  let animNext = false;
+  const drawCats = (animateNew = animNext): void => {
     gCat.replaceChildren();
     const done = doneLines(P, st);
     const hl = hintLines();
     P.lines.forEach((line, li) => {
-      const x = line.row ? PAD + w * t : PAD + line.at * t;
-      const y = line.row ? PAD + g + line.at * t : PAD;
+      const x = line.row ? pad + w * t + 3 : pad + line.at * t;
+      const y = line.row ? pad + g + line.at * t : pad;
       const state = errs.lines.has(li) ? 'over' : done.has(li) ? 'done' : hl.has(li) ? 'hint' : 'normal';
       const gg = mk('g', { transform: `translate(${x} ${y}) `, 'data-role': 'clue', 'data-line': li }, gCat);
       // 帯の 大きさに あわせて 猫を 描く（行 = 右の 帯 g × t、列 = 上の 帯 t × g）
-      const sz = Math.min(t, g);
-      const dx = line.row ? (g - sz) / 2 : (t - sz) / 2;
-      const dy = line.row ? (t - sz) / 2 : (g - sz) / 2;
-      gg.innerHTML = `<g transform="translate(${dx} ${dy})">${clueCat(sz, line.clue < 0 ? '?' : String(line.clue), li, state)}</g>`;
+      const sz = Math.min(t, g - 3);
+      const dx = line.row ? (g - 3 - sz) / 2 : (t - sz) / 2;
+      const dy = line.row ? (t - sz) / 2 : (g - 3 - sz) / 2;
+      gg.innerHTML = `<g class="cat-in" style="transform-origin:${dx + sz / 2}px ${dy + sz * 0.8}px"><g transform="translate(${dx} ${dy})">${clueCat(sz, line.clue < 0 ? '?' : String(line.clue), li, state)}</g></g>`;
+      if (animateNew && !noMotion && done.has(li) && !prevDone.has(li)) animate(gg.firstElementChild as SVGElement, { scale: [1.3, 1] }, { type: 'spring', stiffness: 520, damping: 12 });
     });
+    prevDone = done;
   };
   const drawErrors = (): void => {
     gErr.replaceChildren();
@@ -257,12 +311,15 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     progEl.innerHTML = `<span class="stat-label">そろった かず</span><b class="stat-num">${pr.done}</b><span class="stat-label">/ ${pr.all}</span>`;
   };
   const layout = (): void => {
-    const aw = wrap.clientWidth - 2 - PAD * 2;
-    const ah = wrap.clientHeight - msgEl.offsetHeight - 6 - PAD * 2;
-    t = Math.max(MIN_T, Math.min(MAX_T, Math.floor(Math.min(aw / (w + GUT), ah / (h + GUT)))));
+    const aw0 = wrap.clientWidth - 2;
+    const ah0 = wrap.clientHeight - msgEl.offsetHeight - 6;
+    t = Math.max(MIN_T, Math.min(MAX_T, Math.floor(Math.min((aw0 - PAD_MIN * 2) / (w + GUT), (ah0 - PAD_MIN * 2) / (h + GUT)))));
     g = Math.round(t * GUT);
-    const W = w * t + g + PAD * 2;
-    const H = h * t + g + PAD * 2;
+    // 余ったぶんだけ 白い ふちを ひろげる（マスの 大きさは 変えない）
+    const slack = Math.min(aw0 - (w * t + g), ah0 - (h * t + g));
+    pad = Math.max(PAD_MIN, Math.min(PAD_MAX, Math.floor(slack / 2)));
+    const W = w * t + g + pad * 2;
+    const H = h * t + g + pad * 2;
     stage.style.width = `${W}px`;
     stage.style.height = `${H}px`;
     board.setAttribute('width', String(W));
@@ -271,14 +328,16 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     board.dataset.t = String(t);
     board.dataset.w = String(w);
     board.dataset.h = String(h);
-    board.dataset.gx = String(PAD);
-    board.dataset.gy = String(PAD + g);
+    board.dataset.gx = String(pad);
+    board.dataset.gy = String(pad + g);
     drawFloor();
-    redraw();
+    redraw(false);
+    if (cleared) winScene(false);
   };
-  const redraw = (): void => {
-    drawWater();
-    drawMarks();
+  const redraw = (animateNew = true): void => {
+    animNext = animateNew;
+    drawWater(animateNew);
+    drawMarks(animateNew);
     drawErrors();
     drawHint();
     drawProg();
@@ -304,6 +363,34 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
 
   // ---- クリア ----
+  // おふろごとに 湯あがりの 猫が ぷかっと 出る（水面の ま上）。再描画（回転・リサイズ）でも 同じ 絵を 描きなおす。
+  const winScene = (animateIn: boolean): void => {
+    gWin.replaceChildren();
+    const byTub = new Map<number, number[]>();
+    for (let i = 0; i < P.N; i++) if (st[i] === 2) (byTub.get(rc(i)) ?? byTub.set(rc(i), []).get(rc(i))!).push(i);
+    let k = 0;
+    for (const [r, cells] of byTub) {
+      const top = Math.min(...cells.map((i) => Math.floor(i / w)));
+      const row = cells.filter((i) => Math.floor(i / w) === top);
+      const mid = row.reduce((a, i) => a + (i % w), 0) / row.length;
+      const i0 = row.reduce((best, i) => (Math.abs((i % w) - mid) < Math.abs((best % w) - mid) ? i : best), row[0]!);
+      const T = t * 1.15;
+      const x = ox(i0) + t / 2 - T / 2;
+      const y = oy(i0) + t * 0.2 - T * 0.604;
+      const e = mk('g', { transform: `translate(${x} ${y})` }, gWin);
+      e.innerHTML = `<g class="win-cat" style="transform-origin:${T / 2}px ${T * 0.6}px"><g>${bathCat(T, r, th)}</g></g>`;
+      if (animateIn && !noMotion) animate(e.firstElementChild as SVGElement, { scale: [0.1, 1], opacity: [0, 1], y: [10, 0] }, { type: 'spring', stiffness: 380, damping: 15, delay: 0.45 + 0.1 * k++ });
+    }
+  };
+  const bubblesUp = (): void => {
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement('i');
+      b.className = 'foam';
+      const sz = 8 + Math.random() * 16;
+      b.style.cssText = `left:${4 + Math.random() * 92}%;bottom:${Math.random() * 30}%;width:${sz}px;height:${sz}px;--dx:${(Math.random() - 0.5) * 40}px;animation-delay:${0.5 + Math.random() * 1.1}s;animation-duration:${2 + Math.random() * 1.6}s`;
+      stage.appendChild(b);
+    }
+  };
   const win = (): void => {
     cleared = true;
     clearHint();
@@ -312,31 +399,36 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const stn = deps.store.record(level.id, hintsUsed);
     refresh();
     board.classList.add('solved');
+    stage.classList.add('solved');
     root.classList.add('is-cleared');
     let k = 0;
     for (const grp of Array.from(gPud.querySelectorAll<SVGGElement>('.pc-in'))) {
       grp.classList.add('win');
       grp.style.setProperty('--wd', `${(k++ % 8) * 60 + 300}ms`);
     }
-    later(() => sfx.clear(), noMotion ? 0 : 400);
+    winScene(true);
+    later(() => sfx.clear(), noMotion ? 0 : 350);
     if (!noMotion) {
-      for (let i = 0; i < 14; i++) {
-        const sp = document.createElement('i');
-        sp.className = 'spark';
-        sp.style.left = `${6 + Math.random() * 88}%`;
-        sp.style.top = `${6 + Math.random() * 88}%`;
-        sp.style.animationDelay = `${0.4 + Math.random() * 0.5}s`;
-        sp.textContent = '✦';
-        stage.appendChild(sp);
-      }
+      bubblesUp();
+      animate(stage, { scale: [1, 1.035, 1] }, { duration: 0.55, delay: 1.2, ease: 'easeInOut' });
     }
     srEl.textContent = 'ぜんぶ できあがったよ';
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
+      const ov = q('.game-message');
       q('.message-stars').innerHTML = stars(stn);
       q('.message-sub').textContent = hintsUsed ? `ヒント ${hintsUsed} 回` : 'ヒントなし';
-      q('.game-message').hidden = false;
-    }, noMotion ? 300 : 1400);
+      ov.hidden = false;
+      if (noMotion) return;
+      const card = q('.message-card');
+      animate(card, { opacity: [0, 1], scale: [0.88, 1], y: [24, 0] }, SPRING_CARD);
+      animate(q('.win-tub'), { y: [-16, 0] }, { type: 'spring', stiffness: 300, damping: 12, delay: 0.1 });
+      Array.from(ov.querySelectorAll<HTMLElement>('.star.on')).forEach((el, i) => {
+        el.style.display = 'inline-block';
+        animate(el, { scale: [0, 1], rotate: [-40, 0] }, { type: 'spring', stiffness: 520, damping: 13, delay: 0.3 + i * 0.16 });
+        later(() => sfx.star(i), (0.3 + i * 0.16) * 1000);
+      });
+    }, noMotion ? 300 : 1500);
   };
 
   // ---- 書きこみ ----
@@ -390,7 +482,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
   const local = (ev: PointerEvent): [number, number] => {
     const r = board.getBoundingClientRect();
-    return [ev.clientX - r.left - PAD, ev.clientY - r.top - PAD - g];
+    return [ev.clientX - r.left - pad, ev.clientY - r.top - pad - g];
   };
   const onDown = (ev: PointerEvent): void => {
     if (cleared || stroke || (ev.pointerType === 'mouse' && ev.button !== 0)) return;

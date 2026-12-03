@@ -41,3 +41,9 @@ export const iconGear = (): string =>
       '<circle cx="12" cy="12" r="2.1" fill="var(--accent)" />',
   );
 
+
+/** みず（しずく）/ くうき（あわ）— きりかえボタンの 小さな しるし */
+export const iconDrop = (): string =>
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 C6 4.6 3.6 6.6 3.6 9.6 a4.4 4.4 0 0 0 8.8 0 C12.4 6.6 10 4.6 8 1.6 Z" fill="currentColor" /><path d="M6 10 a2.2 2.2 0 0 0 1.6 2.1" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round" /></svg>';
+export const iconBubble = (): string =>
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M5.4 7 a2.9 2.9 0 0 1 1.6 -1.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>';

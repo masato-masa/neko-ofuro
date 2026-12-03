@@ -1,70 +1,27 @@
-/* ホームとステージ選択 */
+/* ホームとステージ選択（ねこのおふろの 世界）。共通の 寸法は shared/chrome.css と にゃんどくの 実測値。 */
 .home-screen {
   text-align: center;
 }
 .home-title {
-  margin-bottom: 6px;
-  font-size: 1.9rem;
-  letter-spacing: 0.05em;
+  margin: 2px 0 6px;
+  font-size: 2.25rem; /* にゃんどく 36px / 700 */
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--title);
 }
 .home-sub {
   margin: 0 0 18px;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 .home-hero {
-  margin: 0 auto 14px;
+  margin: 0 auto 4px;
   width: min(64vw, 250px);
-  aspect-ratio: 1;
+  aspect-ratio: 300 / 250;
   display: grid;
   place-items: center;
-  filter: drop-shadow(0 4px 10px rgb(75 68 112 / 0.22));
+  filter: drop-shadow(0 8px 14px rgb(115 80 86 / 0.16));
 }
-.hero-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-@media (max-height: 600px) {
-  .home-hero {
-    width: min(44vw, 150px);
-    margin-bottom: 6px;
-  }
-  .home-sub {
-    margin-bottom: 8px;
-  }
-}
-
-/* ステージ選択: 1 ワールド 5 面を 1 行に */
-.level-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-}
-.level-card {
-  min-width: 0;
-  min-height: 0; /* 共通の 64px が 5 列だと 320px 幅で となりに かさなる */
-  padding: 0;
-  gap: 2px;
-}
-.level-num {
-  font-size: 1.25rem;
-}
-.level-stars {
-  font-size: 0.7rem;
-  letter-spacing: 0;
-}
-.level-stars .star {
-  font-size: 0.7rem;
-}
-.world-head {
-  gap: 8px;
-}
-.world-name {
-  white-space: nowrap;
-}
-
-
-/* ホームの絵（窓の 外の ねこタワー。ゆらゆら） */
 .hero {
   width: 100%;
   height: 100%;
@@ -73,19 +30,314 @@
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
-.hero-tw {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: tw-bob 3.2s ease-in-out infinite;
+.home-btn {
+  transition: transform 0.12s var(--ease), box-shadow 0.2s var(--ease);
 }
-@keyframes tw-bob {
+.home-btn:active {
+  transform: scale(0.97);
+}
+.home-btn.primary {
+  box-shadow: 0 6px 16px rgb(145 121 209 / 0.32);
+}
+
+/* ワールドの おふろ 8 つ（水かさ = そのワールドの 進み具合） */
+.home-worlds {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+  margin: 18px 0 0;
+}
+.world-chip {
+  position: relative;
+  appearance: none;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 0 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.12s var(--ease);
+}
+.world-chip:active {
+  transform: scale(0.9);
+}
+.world-chip .world-icon {
+  width: 100%;
+  max-width: 34px;
+  height: auto;
+}
+.chip-bar {
+  display: block;
+  width: 70%;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+.chip-bar b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.home-stats {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.home-stats b {
+  color: var(--title);
+  font-variant-numeric: tabular-nums;
+}
+.home-stats .star {
+  font-size: 15px;
+}
+@media (max-height: 640px) {
+  .home-hero {
+    width: min(48vw, 168px);
+    margin-bottom: 0;
+  }
+  .home-title {
+    font-size: 1.9rem;
+    margin-bottom: 2px;
+  }
+  .home-sub {
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+  }
+  .home-worlds {
+    margin-top: 10px;
+  }
+  .home-stats {
+    margin-top: 4px;
+  }
+}
+
+/* ホームの 絵の 動き */
+.h-cat {
+  animation: h-bob 3.4s ease-in-out infinite;
+}
+@keyframes h-bob {
   50% {
-    transform: translateY(-4px);
+    transform: translateY(-3px);
+  }
+}
+.h-rip {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: h-rip 3.4s ease-in-out infinite;
+}
+@keyframes h-rip {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.55;
+  }
+}
+.h-steam .st {
+  opacity: 0;
+  animation: h-steam 5.6s ease-out infinite;
+}
+.h-steam .st1 {
+  animation-delay: 1.3s;
+}
+.h-steam .st2 {
+  animation-delay: 2.6s;
+}
+.h-steam .st3 {
+  animation-delay: 3.9s;
+}
+@keyframes h-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.7);
+  }
+  25% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-46px) scale(1.5);
+  }
+}
+.h-bub {
+  animation: h-bub 4.2s ease-in-out infinite;
+}
+.h-bub.b1 {
+  animation-delay: 1.1s;
+}
+.h-bub.b2 {
+  animation-delay: 2.2s;
+}
+.h-bub.b3 {
+  animation-delay: 0.6s;
+}
+@keyframes h-bub {
+  50% {
+    transform: translateY(-9px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-tw {
+  .h-cat,
+  .h-rip,
+  .h-steam .st,
+  .h-bub {
     animation: none !important;
   }
+  .h-steam .st {
+    opacity: 0.4;
+  }
+}
+
+/* ステージ選択: ワールドごとの カード。1 ワールド 5 面を 1 行に */
+.worlds {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.world {
+  margin: 0;
+  padding: 12px 12px 14px;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs), 0 8px 22px rgb(115 80 86 / 0.07);
+  scroll-margin-top: 8px;
+}
+.world-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0 0 8px;
+  border-bottom: 2px solid var(--w-plate, var(--line));
+}
+.world-icon {
+  flex: none;
+  width: 44px;
+  height: 40px;
+  filter: drop-shadow(0 2px 2px rgb(115 80 86 / 0.18));
+}
+.world-name {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0;
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--title);
+  white-space: nowrap;
+}
+.world-name small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--w-edge);
+}
+.world-name em {
+  font-style: normal;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.world-stars {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.world-stars b {
+  color: var(--title);
+  font-variant-numeric: tabular-nums;
+}
+.world-stars .star {
+  margin-left: 6px;
+}
+.level-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.level-card {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0; /* 共通の 64px が 5 列だと 320px 幅で となりに かさなる */
+  padding: 0;
+  gap: 2px;
+  border: 2px solid var(--w-grout);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fff, var(--w-tile));
+  transition: transform 0.12s var(--ease), box-shadow 0.2s var(--ease);
+}
+.lv-water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--lv, 0%);
+  background: linear-gradient(180deg, var(--w-water2), var(--w-water));
+  opacity: 0.85;
+  transition: height 0.5s var(--ease);
+  pointer-events: none;
+}
+.lv-water::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -4px;
+  height: 8px;
+  background: radial-gradient(circle at 50% 100%, var(--w-water2) 3.6px, transparent 4px) 0 0 / 9px 8px repeat-x;
+}
+.level-card[style*='--lv:0%'] .lv-water {
+  display: none;
+}
+.level-card > span {
+  position: relative;
+  z-index: 1;
+}
+.level-card:active:not(.locked) {
+  transform: scale(0.94);
+  box-shadow: none;
+}
+.level-card.locked {
+  background: var(--surface-2);
+  border-color: var(--line);
+  opacity: 0.6;
+}
+.level-card.perfect {
+  border-color: var(--star);
+  box-shadow: 0 0 0 1px var(--star) inset, var(--shadow-xs);
+}
+.level-num {
+  font-size: 1.25rem;
+  color: var(--title);
+}
+.level-stars,
+.level-stars .star {
+  font-size: 0.7rem;
+  letter-spacing: 0;
+}
+.level-card .star {
+  color: rgb(115 80 86 / 0.18);
+}
+.level-card .star.on {
+  color: #e5a92c;
 }
