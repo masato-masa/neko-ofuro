@@ -1,7 +1,7 @@
 import { getLevel, nextLevelId, worldIndexOf } from '../../levels.ts';
 import { R, cellsOf, doneLines, errorsOf, hintFor, initSv, isSolved, levelAllow, lineProgress, puzOf, svOf, tipFor, type Errs, type Hint } from '../../logic.ts';
 import { animate } from 'motion';
-import { bathCat, bubbleCell, clueCat, mix, noiseImage, rockCell, tileCell, tubSvg, waterBoardCell } from '../art.ts';
+import { bathCat, bubbleCell, bubUrl, clueCat, dropUrl, mix, noiseImage, rockCell, tileCell, winArtHtml, waterBoardCell } from '../art.ts';
 import { iconBack, iconBubble, iconDrop, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
 import { applyBg, themeOf } from '../theme.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
@@ -98,7 +98,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
-          <div class="message-art">${tubSvg(th, { w: 300, cat: true, filter: false, cls: 'win-tub' })}</div>
+          <div class="message-art">${winArtHtml()}</div>
           <p class="message-title">いいゆ だった！</p>
           <p class="message-stars"></p>
           <p class="message-sub"></p>
@@ -384,10 +384,14 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
   const bubblesUp = (): void => {
     for (let i = 0; i < 18; i++) {
-      const b = document.createElement('i');
+      const b = document.createElement('img');
       b.className = 'foam';
-      const sz = 8 + Math.random() * 16;
-      b.style.cssText = `left:${4 + Math.random() * 92}%;bottom:${Math.random() * 30}%;width:${sz}px;height:${sz}px;--dx:${(Math.random() - 0.5) * 40}px;animation-delay:${0.5 + Math.random() * 1.1}s;animation-duration:${2 + Math.random() * 1.6}s`;
+      b.alt = '';
+      b.draggable = false;
+      const drop = i % 6 === 5;
+      b.src = drop ? dropUrl(i) : bubUrl(i);
+      const sz = 12 + Math.random() * 20;
+      b.style.cssText = `left:${4 + Math.random() * 92}%;bottom:${Math.random() * 30}%;width:${sz}px;height:${drop ? sz * 1.3 : sz}px;--dx:${(Math.random() - 0.5) * 40}px;animation-delay:${0.5 + Math.random() * 1.1}s;animation-duration:${2 + Math.random() * 1.6}s`;
       stage.appendChild(b);
     }
   };

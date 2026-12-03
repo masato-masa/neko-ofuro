@@ -33,7 +33,7 @@ export function renderSelect(root: HTMLElement, deps: Deps): () => void {
       .join('');
     return `<section class="world" id="world-${wi}" style="--w-tile:${th.tiles[0]};--w-tile2:${th.tiles[1]};--w-water:${th.water[1]};--w-water2:${th.water[0]};--w-edge:${th.edge};--w-wood:${th.wood};--w-grout:${th.grout};--w-plate:${th.plate}">
       <h2 class="world-head">
-        ${worldIcon(th, done / w.levels.length)}
+        ${worldIcon(done / w.levels.length)}
         <span class="world-name"><small>${w.id}</small>${th.label}<em>${w.name}</em></span>
         <span class="world-stars"><b>${done}</b>/${w.levels.length}<span class="star on">★</span><b>${starSum}</b></span>
       </h2>

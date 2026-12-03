@@ -2,7 +2,7 @@ import { ALL_LEVELS, WORLDS } from '../../levels.ts';
 import { heroHtml, worldIcon } from '../art.ts';
 import { iconGear } from '../icons.ts';
 import { openDevSheet, openSettingsSheet } from '../sheets.ts';
-import { THEMES, applyBg } from '../theme.ts';
+import { applyBg } from '../theme.ts';
 import type { Deps } from '../types.ts';
 import { setSelectTarget } from './select.ts';
 
@@ -14,7 +14,7 @@ export function renderHome(root: HTMLElement, deps: Deps): () => void {
     const starSum = ALL_LEVELS.reduce((n, l) => n + store.stars(l.id), 0);
     const chips = WORLDS.map((w, i) => {
       const done = w.levels.filter((l) => store.isCleared(l.id)).length;
-      return `<button class="world-chip" type="button" data-world="${i}" aria-label="${w.id} ${w.name}（${done} / ${w.levels.length}）">${worldIcon(THEMES[i]!, done / w.levels.length)}<i class="chip-bar"><b style="width:${(done / w.levels.length) * 100}%"></b></i></button>`;
+      return `<button class="world-chip" type="button" data-world="${i}" aria-label="${w.id} ${w.name}（${done} / ${w.levels.length}）">${worldIcon(done / w.levels.length)}<i class="chip-bar"><b style="width:${(done / w.levels.length) * 100}%"></b></i></button>`;
     }).join('');
     root.innerHTML = `
       <div class="app app-home home-screen">
