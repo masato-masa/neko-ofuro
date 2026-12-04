@@ -54,7 +54,10 @@ export function openStageSheet(o: StageSheetOptions): () => void {
       { duration: 320, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' },
     );
   }
-  overlay.querySelector('[data-current="true"]')?.scrollIntoView({ block: 'center' });
+  // 一覧の中だけを動かす（scrollIntoView はページ全体までずらすことがある）
+  const list = overlay.querySelector<HTMLElement>('.stage-list');
+  const cur = overlay.querySelector<HTMLElement>('[data-current="true"]');
+  if (list && cur) list.scrollTop = cur.offsetTop - list.clientHeight / 2 + cur.offsetHeight / 2;
 
   let done = false;
   const finish = (fireClose: boolean, animateOut: boolean): void => {
