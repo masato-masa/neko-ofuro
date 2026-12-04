@@ -723,14 +723,8 @@ textarea {
   font-size: 0.9rem;
 }
 
-/* ---- ステージ選択（にゃんどく型の 1 列リスト。stage-list.ts が描く。2026-12-05） ---- */
-.stage-list {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px 2px 24px;
-}
+/* ---- ステージ選択（にゃんどく型のポップアップ。stage-list.ts が開く。2026-12-05）。
+   行の形は .sheet-row、一覧の並びは .sheet-list をそのまま使う ---- */
 .stage-row {
   font-size: 15px;
 }

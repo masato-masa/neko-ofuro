@@ -1,22 +1,21 @@
 import { ALL_LEVELS } from '../../levels.ts';
-import { iconBack } from '../icons.ts';
-import { renderStageScreen } from '../shared/stage-list.ts';
-import { applyBg } from '../theme.ts';
+import { sfx } from '../sfx.ts';
+import { openStageSheet } from '../shared/stage-list.ts';
 import type { Deps } from '../types.ts';
+import { renderHome } from './home.ts';
 
-/** ステージ選択はにゃんどく型の 1 列リスト（共通部品）。ワールドの概念は使わない。 */
+/** ステージ選択はにゃんどくと同じポップアップ（共通部品）。ホームの上に重ねて開く。 */
 export function renderSelect(root: HTMLElement, deps: Deps): () => void {
   const { store } = deps;
-  applyBg(null);
-  return renderStageScreen(root, {
-    backIcon: iconBack(),
-    items: ALL_LEVELS.map((l) => ({
-      id: l.id,
-      no: ALL_LEVELS.indexOf(l) + 1,
-      open: store.isUnlocked(l.id),
-      cleared: store.isCleared(l.id),
-    })),
-    onBack: () => deps.go({ screen: 'home' }),
+  const cleanupHome = renderHome(root, deps);
+  const closeSheet = openStageSheet({
+    items: ALL_LEVELS.map((l, i) => ({ id: l.id, no: i + 1, open: store.isUnlocked(l.id), cleared: store.isCleared(l.id) })),
     onPick: (id) => deps.go({ screen: 'play', levelId: id }),
+    onClose: () => deps.go({ screen: 'home' }),
+    onTap: () => sfx.ui(),
   });
+  return () => {
+    closeSheet();
+    cleanupHome();
+  };
 }
