@@ -60,7 +60,6 @@
         <div class="home">
           <div class="home-hero">${_o()}</div>
           <h1 class="home-title">ねこのおふろ</h1>
-          <p class="home-sub">おふろに水をためて、ふちの数にあわせよう</p>
           <div class="home-buttons">
             <button class="home-btn primary resume-btn" type="button">${r>0?"続きから":"始める"}${r>0?`<span class="home-btn-sub">ステージ ${s.firstUncleared()}</span>`:""}</button>
             <button class="home-btn select-btn" type="button">ステージを選ぶ</button>
