@@ -18,12 +18,12 @@ export function renderHome(root: HTMLElement, deps: Deps): () => void {
         <div class="home">
           <div class="home-hero">${heroHtml()}</div>
           <h1 class="home-title">ねこのおふろ</h1>
-          <p class="home-sub">おふろに みずを ためて、ふちの かずに あわせよう</p>
+          <p class="home-sub">おふろに水をためて、ふちの数にあわせよう</p>
           <div class="home-buttons">
-            <button class="home-btn primary resume-btn" type="button">${total > 0 ? 'つづきから' : 'はじめる'}${total > 0 ? `<span class="home-btn-sub">ステージ ${store.firstUncleared()}</span>` : ''}</button>
-            <button class="home-btn select-btn" type="button">ステージを えらぶ</button>
+            <button class="home-btn primary resume-btn" type="button">${total > 0 ? '続きから' : '始める'}${total > 0 ? `<span class="home-btn-sub">ステージ ${store.firstUncleared()}</span>` : ''}</button>
+            <button class="home-btn select-btn" type="button">ステージを選ぶ</button>
           </div>
-          <p class="home-stats"><span>クリア <b>${total}</b> / ${ALL_LEVELS.length}</span></p>
+          <p class="home-stats"><span>クリア<b>${total}</b> / ${ALL_LEVELS.length}</span></p>
         </div>
         <button class="dev-pill" type="button">テスト用</button>
       </div>`;

@@ -264,7 +264,7 @@ export function demoSvg(th: Theme = TH0): string {
 export function heroHtml(): string {
   const img = (cls: string, src: string): string => `<img class="${cls}" src="${src}" alt="" draggable="false" decoding="async">`;
   return (
-    `<div class="hero" role="img" aria-label="桶の おふろに つかる 猫">` +
+    `<div class="hero" role="img" aria-label="桶のおふろにつかる猫">` +
     `<div class="h-cat">${img('hero-img', artUrl('tub-cat-happy'))}${img('hero-img hero-open', artUrl('tub-cat-open'))}</div>` +
     img('h-bub b0', bubUrl(2)) +
     img('h-bub b1', bubUrl(4)) +

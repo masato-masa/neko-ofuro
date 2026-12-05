@@ -29,13 +29,13 @@ export interface RuleMeta {
   w: number; // 難しさの 重み
 }
 export const RULES: RuleMeta[] = [
-  { id: R.GRAV, name: 'みずは したへ', text: 'みずの した は みず、くうきの うえ は くうき', world: 0, w: 0.3 },
-  { id: R.COUNT, name: 'かずを そろえる', text: 'かずが そろったら のこりは くうき。のこりが かずと おなじなら ぜんぶ みず', world: 0, w: 0.4 },
-  { id: R.FIT, name: 'ぴったり はめる', text: 'ここを みずに（くうきに）すると かずに ぴったり ならない', world: 1, w: 1.3 },
-  { id: R.LEVEL, name: 'たかさを しらべる', text: 'おふろの たかさを かえると その 行・列の かずに ならない たかさは ない', world: 2, w: 2.2 },
-  { id: R.TOTAL, name: 'ぜんぶの ごうけい', text: '行の かずの ごうけい ＝ 列の かずの ごうけい。？の かずが わかる', world: 4, w: 2.4 },
-  { id: R.TRY, name: 'ためしてみる', text: 'ここを みずに（くうきに）すると 進めて 矛盾する → はんたいが 正しい', world: 5, w: 1.6 },
-  { id: R.CASE, name: 'たかさ ばあいわけ', text: 'おふろの たかさを 1 つずつ 進めて、どの たかさでも 同じに きまる マスは そう きまる', world: 6, w: 3 },
+  { id: R.GRAV, name: '水はしたへ', text: '水のしたは水、空気のうえは空気', world: 0, w: 0.3 },
+  { id: R.COUNT, name: '数を揃える', text: '数が揃ったら残りは空気。残りが数と同じなら全部水', world: 0, w: 0.4 },
+  { id: R.FIT, name: 'ぴったりはめる', text: 'ここを水に（空気に）すると数にぴったりならない', world: 1, w: 1.3 },
+  { id: R.LEVEL, name: 'たかさを調べる', text: 'おふろのたかさを変えるとその行・列の数にならないたかさはない', world: 2, w: 2.2 },
+  { id: R.TOTAL, name: '全部の合計', text: '行の数の合計 ＝ 列の数の合計。？の数が分かる', world: 4, w: 2.4 },
+  { id: R.TRY, name: 'ためしてみる', text: 'ここを水に（空気に）すると進めて矛盾する → 反対が正しい', world: 5, w: 1.6 },
+  { id: R.CASE, name: 'たかさ場合分け', text: 'おふろのたかさを 1 つずつ進めて、どのたかさでも同じに決まるマスはそう決まる', world: 6, w: 3 },
 ];
 export const RULE_BY_ID: Record<number, RuleMeta> = Object.fromEntries(RULES.map((r) => [r.id, r]));
 const ORDER: number[] = [R.GRAV, R.COUNT, R.FIT, R.LEVEL, R.TOTAL, R.CASE, R.TRY];
@@ -56,14 +56,14 @@ export interface WorldText {
   teach: string;
 }
 export const WORLD_TEXT: WorldText[] = [
-  { name: 'みずは したから', teach: 'おふろの みずは したから たまる。ふちの かずは その 行・列の みずの マスの かず' },
-  { name: 'ぴったり はめる', teach: 'ふちの かずに ぴったりに なる ならべかたを 考える。ここを みずに すると 多すぎる、は くうき' },
-  { name: 'みずの たかさ', teach: 'おふろの たかさを 1 つに きめる。列の かずに ぴったりに ならない たかさは ない' },
-  { name: 'はじめから あるよ', teach: '新しい しるし。はじめから みず（青）と くうき（あわ）に きまって いる マスが ある' },
-  { name: 'かくれた かず', teach: '新しい しるし。？の かずは、行の かずの ごうけい ＝ 列の かずの ごうけい から わかる' },
-  { name: 'ためして みる', teach: 'ここを みずと 考えて 進めて 矛盾したら、そこは くうき' },
-  { name: 'たかさ ばあいわけ', teach: 'おふろの たかさを 1 つずつ 考えて、どれでも 同じに きまる マスを さがす' },
-  { name: 'いわの おふろ', teach: '新しい しるし。いわは どの おふろでも ない。かずにも 入らない' },
+  { name: '水はしたから', teach: 'おふろの水はしたからたまる。ふちの数はその行・列の水のマスの数' },
+  { name: 'ぴったりはめる', teach: 'ふちの数にぴったりになる並べ方を考える。ここを水にすると多すぎる、は空気' },
+  { name: '水のたかさ', teach: 'おふろのたかさを 1 つにきめる。列の数にぴったりにならないたかさはない' },
+  { name: '最初からあるよ', teach: '新しい印。最初から水（青）と空気（あわ）に決まっているマスがある' },
+  { name: 'かくれた数', teach: '新しい印。？の数は、行の数の合計 ＝ 列の数の合計から分かる' },
+  { name: '試してみる', teach: 'ここを水と考えて進めて矛盾したら、そこは空気' },
+  { name: 'たかさ場合分け', teach: 'おふろのたかさを 1 つずつ考えて、どれでも同じに決まるマスを探す' },
+  { name: '岩のおふろ', teach: '新しい印。岩はどのおふろでもない。かずにも入らない' },
 ];
 export const WORLD_NAMES = WORLD_TEXT.map((w) => w.name);
 
@@ -252,8 +252,8 @@ export const CONTRA = 'contra' as const;
 export type Found = Step | null | typeof CONTRA;
 
 type Out = Inf[];
-const T_COUNT_DONE = 'かずが そろった → のこりは くうき';
-const T_COUNT_FULL = 'のこりの マスが ぜんぶ みず';
+const T_COUNT_DONE = '数が揃った → 残りは空気';
+const T_COUNT_FULL = '残りのマスが全部水';
 
 function countLine(p: Puz, sv: ArrayLike<number>, line: Line, clue: number, out: Out, pre = ''): void {
   const { w, u, us } = lineStat(line, sv);
@@ -269,8 +269,8 @@ function fitLine(p: Puz, sv: ArrayLike<number>, line: Line, clue: number, out: O
     const others = reach(us.filter((_, q) => q !== k).map((x) => x.wt));
     const okAir = ((others >> need) & 1) === 1;
     const okWater = need - e.wt >= 0 && ((others >> (need - e.wt)) & 1) === 1;
-    if (okAir && !okWater) out.push({ s: e.s, v: 1, text: pre + 'ここを みずに すると かずを こえる（ぴったりに ならない）→ くうき' });
-    else if (!okAir && okWater) out.push({ s: e.s, v: 2, text: pre + 'ここを くうきに すると かずに たりない（ぴったりに ならない）→ みず' });
+    if (okAir && !okWater) out.push({ s: e.s, v: 1, text: pre + 'ここを水にすると数をこえる（ぴったりにならない）→ 空気' });
+    else if (!okAir && okWater) out.push({ s: e.s, v: 2, text: pre + 'ここを空気にすると数に足りない（ぴったりにならない）→ 水' });
   });
 }
 function levelLine(p: Puz, sv: ArrayLike<number>, line: Line, clue: number, out: Out, pre = ''): void {
@@ -313,8 +313,8 @@ function levelLine(p: Puz, sv: ArrayLike<number>, line: Line, clue: number, out:
     for (let j = 0; j < n; j++) {
       const s = ss[j]!;
       if (sv[s] !== 0) continue;
-      if (n - j <= nlo) out.push({ s, v: 2, text: pre + 'この おふろの みずの たかさは ここまで ある（それ より 低いと かずに ならない）' });
-      else if (n - j > nhi) out.push({ s, v: 1, text: pre + 'この おふろの みずの たかさは ここまで（それ より 高いと かずに ならない）' });
+      if (n - j <= nlo) out.push({ s, v: 2, text: pre + 'このおふろの水のたかさはここまである（それより低いと数にならない）' });
+      else if (n - j > nhi) out.push({ s, v: 1, text: pre + 'このおふろの水のたかさはここまで（それより高いと数にならない）' });
     }
   });
 }
@@ -356,10 +356,10 @@ const COLLECT: Record<number, Collect> = {
         const s = ss[j]!;
         if (sv[s] !== 0) continue;
         if (n - j <= b.lo && b.wj >= 0) {
-          out.push({ s, v: 2, text: 'みずの した は みず' });
+          out.push({ s, v: 2, text: '水のしたは水' });
           why.cells.push(...p.sl[ss[b.wj]!]!.cells);
         } else if (n - j > b.hi && b.aj >= 0) {
-          out.push({ s, v: 1, text: 'くうきの うえ は くうき' });
+          out.push({ s, v: 1, text: '空気のうえは空気' });
           why.cells.push(...p.sl[ss[b.aj]!]!.cells);
         }
       }
@@ -372,7 +372,7 @@ const COLLECT: Record<number, Collect> = {
     const t = totalClue(p);
     if (!t) return;
     const line = p.lines[t.idx]!;
-    const pre = `？は ${t.val}（ぜんぶの ごうけい）。`;
+    const pre = `？は ${t.val}（全部の合計）。`;
     const tmp: Out = [];
     for (const rule of [R.COUNT, R.FIT, R.LEVEL]) {
       if (!on(allow, rule)) continue;
@@ -455,7 +455,7 @@ function tryStep(p: Puz, sv: Int8Array, allow: number): Found {
       t[s] = v;
       if (propagate(p, t, allow).contra) {
         const o: 1 | 2 = v === 2 ? 1 : 2;
-        return { rule: R.TRY, infs: [{ s, v: o, text: `ここを ${v === 2 ? 'みずに' : 'くうきに'} すると 進めて 矛盾する → ${o === 1 ? 'くうき' : 'みず'}` }], why: p.sl[s]!.cells.slice(), lines: [] };
+        return { rule: R.TRY, infs: [{ s, v: o, text: `ここを ${v === 2 ? '水に' : '空気に'} すると進めて矛盾する → ${o === 1 ? '空気' : '水'}` }], why: p.sl[s]!.cells.slice(), lines: [] };
       }
     }
   }
@@ -481,7 +481,7 @@ function caseStep(p: Puz, sv: Int8Array, allow: number): Found {
       if (sv[s] !== 0) continue;
       const v0 = res[0]![s]!;
       if (v0 === 0) continue;
-      if (res.every((t) => t[s] === v0)) infs.push({ s, v: v0 as 1 | 2, text: `この おふろが どの たかさでも ここは ${v0 === 1 ? 'くうき' : 'みず'}` });
+      if (res.every((t) => t[s] === v0)) infs.push({ s, v: v0 as 1 | 2, text: `このおふろがどのたかさでもここは ${v0 === 1 ? '空気' : '水'}` });
     }
     if (infs.length) return { rule: R.CASE, infs, why: ss.flatMap((s) => p.sl[s]!.cells), lines: [] };
   }
@@ -642,7 +642,7 @@ export function hintFor(p: Puz, val: ArrayLike<number>, sol: string, allow: numb
       if (sv[s] === 2) anyWater = true;
     }
   }
-  if (wrong.length) return { kind: 'mistake', cells: wrong, text: anyWater ? 'ここの みずは ちがうみたい（オレンジの ところ）。けすか、もどして みて' : 'ここの くうきの しるしは ちがうみたい。ここは みずだよ' };
+  if (wrong.length) return { kind: 'mistake', cells: wrong, text: anyWater ? 'ここの水は違うみたい（オレンジのところ）。消すか、戻して見て' : 'ここの空気の印は違うみたい。ここはみずだよ' };
   const cur = sv.slice();
   const f = findStep(p, cur, allow);
   if (f && f !== CONTRA) {
@@ -651,7 +651,7 @@ export function hintFor(p: Puz, val: ArrayLike<number>, sol: string, allow: numb
     return { kind: 'move', rule: f.rule, name: m.name, text: f.infs[0]!.text ?? m.text, cells: f.why, lines: f.lines, water: cellsOf2(2), air: cellsOf2(1) };
   }
   // 手筋で 進めない とき（ふつうは 起きない）: 正解の みずを 1 つ 教える
-  for (let s = 0; s < p.nS; s++) if (sv[s] === 0 && sol[p.sl[s]!.cells[0]!] === '#') return { kind: 'move', rule: -1, name: 'ここは みず', text: 'ここは みず', cells: [], lines: [], water: p.sl[s]!.cells.slice(), air: [] };
+  for (let s = 0; s < p.nS; s++) if (sv[s] === 0 && sol[p.sl[s]!.cells[0]!] === '#') return { kind: 'move', rule: -1, name: 'ここは水', text: 'ここは水', cells: [], lines: [], water: p.sl[s]!.cells.slice(), air: [] };
   return { kind: 'done' };
 }
 
