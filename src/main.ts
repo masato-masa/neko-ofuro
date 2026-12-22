@@ -3,7 +3,7 @@ import './styles/game.css';
 import './styles/menu.css';
 import { installDefs } from './ui/art.ts';
 import { Router } from './ui/router.ts';
-import { sfx } from './ui/sfx.ts';
+import { sfx, warmUp } from './ui/sfx.ts';
 import { Progress } from './ui/storage.ts';
 import { renderGame } from './ui/screens/game.ts';
 import { renderHome } from './ui/screens/home.ts';
@@ -15,6 +15,7 @@ const app = document.querySelector<HTMLElement>('#app')!;
 document.addEventListener('click', (ev) => {
   if ((ev.target as HTMLElement).closest('.home-btn, .icon-btn, .tool, .level-card:not(.locked), .mode-btn, .sheet-btn, .sheet-row')) sfx.ui();
 });
+document.addEventListener('pointerdown', () => warmUp(), { once: true, capture: true });
 const store = new Progress();
 const router = new Router();
 let cleanup: (() => void) | null = null;

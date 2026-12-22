@@ -117,4 +117,10 @@ export const settings = {
   setSfx(v: boolean): void {
     kv.set('ofuro:sfx', v ? '1' : '0');
   },
+  bgm(): boolean {
+    return kv.get('ofuro:bgm') !== '0';
+  },
+  setBgm(v: boolean): void {
+    kv.set('ofuro:bgm', v ? '1' : '0');
+  },
 };

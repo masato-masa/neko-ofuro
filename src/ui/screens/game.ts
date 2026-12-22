@@ -2,7 +2,7 @@ import { getLevel, nextLevelId, worldIndexOf, ALL_LEVELS } from '../../levels.ts
 import { R, cellsOf, doneLines, errorsOf, hintFor, initSv, isSolved, levelAllow, lineProgress, puzOf, svOf, tipFor, type Errs, type Hint } from '../../logic.ts';
 import { animate } from 'motion';
 import { bathCat, bubbleCell, bubUrl, clueCat, dropUrl, mix, noiseImage, rockCell, tileCell, winArtHtml, waterBoardCell } from '../art.ts';
-import { iconBack, iconBubble, iconDrop, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
+import { iconBack, iconBubble, iconDrop, iconGear, iconHelp, iconHint, iconPaw, iconReset, iconUndo } from '../icons.ts';
 import { applyBg, themeOf } from '../theme.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
@@ -12,7 +12,8 @@ import type { Deps } from '../types.ts';
 
 /** 画面の見出し用: 全ステージを通した番号（1 始まり） */
 const stageNo = (id: string): number => ALL_LEVELS.findIndex((l) => l.id === id) + 1;
-const stars = (n: number): string => [0, 1, 2].map((i) => `<span class="star${i < n ? ' on' : ''}">★</span>`).join('');
+/** 難易度の肉球（1〜5）。面はワールド順に難しくなるので、40 面を 8 面ごとに 1 段（にゃんどくと同じ表示） */
+const bandOf = (id: string): number => Math.min(5, Math.max(1, Math.ceil(stageNo(id) / 8)));
 const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const MAX_T = 64; // 1 マスの最大（px）
@@ -86,7 +87,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
             <button class="icon-btn settings-btn" type="button" aria-label="設定">${iconGear()}</button>
           </div>
         </div>
-        <div class="status-bar"><span class="stat prog" aria-label="数のようす"></span></div>
+        <div class="status-bar"><span class="stat prog" aria-label="数のようす"></span><span class="stat" aria-label="難易度 ${bandOf(level.id)} / 5"><span class="stat-label">難易度</span><span class="difficulty-paws">${[1, 2, 3, 4, 5].map((i) => iconPaw(i <= bandOf(level.id))).join('')}</span></span></div>
       </header>
       <div class="board-wrap"><div class="stage"><i class="steam s0"></i><i class="steam s1"></i><i class="steam s2"></i><i class="steam s3"></i><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。おふろのマスをタップして水を置く。なぞるとまとめて置ける"></svg></div><p class="msg" aria-live="polite"></p></div>
       <p class="sr-only" aria-live="polite"></p>
@@ -103,12 +104,10 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         <div class="sheet message-card">
           <div class="message-art">${winArtHtml()}</div>
           <p class="message-title">いいゆだった！</p>
-          <p class="message-stars"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
             <button class="sheet-btn next-btn" type="button">次へ</button>
-            <button class="sheet-btn quiet again-btn" type="button">もう一度</button>
-            <button class="sheet-btn quiet select-btn" type="button">ステージへ</button>
+            <button class="sheet-link home-btn2" type="button">ホームへ</button>
           </div>
         </div>
       </div>
@@ -347,7 +346,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
 
   // ---- 表示 ----
-  const baseMsg = (): string => tipFor(wi, li, level.use);
+  // 盤の下には、操作に応じた知らせ（ヒント・合わない数）だけを出す。面の説明・手筋の一言は出さない（2026-12-08 ユーザー指定）
+  const baseMsg = (): string => '';
   const setMsg = (text: string, note = false, ms = 0): void => {
     window.clearTimeout(noteTimer);
     msgEl.textContent = text;
@@ -403,7 +403,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     clearHint();
     window.clearTimeout(noteTimer);
     setMsg('');
-    const stn = deps.store.record(level.id, hintsUsed);
+    deps.store.record(level.id, hintsUsed);
     refresh();
     board.classList.add('solved');
     stage.classList.add('solved');
@@ -423,18 +423,12 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
       const ov = q('.game-message');
-      q('.message-stars').innerHTML = stars(stn);
-      q('.message-sub').textContent = hintsUsed ? `ヒント ${hintsUsed} 回` : 'ヒントなし';
+      q('.message-sub').textContent = `ステージ ${stageNo(level.id)} 突破${hintsUsed ? ` · ヒント ${hintsUsed} 回` : ''}`;
       ov.hidden = false;
       if (noMotion) return;
       const card = q('.message-card');
       animate(card, { opacity: [0, 1], scale: [0.88, 1], y: [24, 0] }, SPRING_CARD);
       animate(q('.win-tub'), { y: [-16, 0] }, { type: 'spring', stiffness: 300, damping: 12, delay: 0.1 });
-      Array.from(ov.querySelectorAll<HTMLElement>('.star.on')).forEach((el, i) => {
-        el.style.display = 'inline-block';
-        animate(el, { scale: [0, 1], rotate: [-40, 0] }, { type: 'spring', stiffness: 520, damping: 13, delay: 0.3 + i * 0.16 });
-        later(() => sfx.star(i), (0.3 + i * 0.16) * 1000);
-      });
     }, noMotion ? 300 : 1500);
   };
 
@@ -606,7 +600,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (hh.air.length) parts.push(`${listCells(hh.air)}は空気`);
     return hh.rule < 0 ? hh.text : `${parts.join('、')} ― ${hh.name}`;
   };
-  // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲、もう 1 回 おすと 答えの マスと わけ。2 段目は ヒントの 数に 数えない（★に ひびかない）。
+  // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲、もう 1 回 おすと 答えの マスと わけ。2 段目は ヒントの 数に 数えない。
   const doHint = (): void => {
     if (cleared) return;
     if (curHint && curHint.kind === 'move' && hintStage === 1) {
@@ -624,7 +618,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     hintsUsed++;
     curHint = hh;
     hintStage = hh.kind === 'move' && hh.rule >= 0 && (hh.cells.length || hh.lines.length) ? 1 : 2;
-    if (hh.kind === 'move') setMsg(hintStage === 1 ? `手筋「${hh.name}」― ${lookText(hh)}。もう一度で答え（★はそのまま）` : answerText(hh), true);
+    if (hh.kind === 'move') setMsg(hintStage === 1 ? `手筋「${hh.name}」― ${lookText(hh)}。もう一度で答え` : answerText(hh), true);
     else setMsg(hh.text, true);
     drawHint();
     persist();
@@ -672,8 +666,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else if (el.closest('.retry-btn')) retry();
     else if (el.closest('.hint-btn')) doHint();
     else if (el.closest('.next-btn') && next) deps.go({ screen: 'play', levelId: next });
-    else if (el.closest('.again-btn')) deps.go({ screen: 'play', levelId: level.id });
-    else if (el.closest('.select-btn')) deps.go({ screen: 'select' });
+    else if (el.closest('.home-btn2')) deps.go({ screen: 'home' });
   };
   const onKey = (ev: KeyboardEvent): void => {
     if (document.querySelector('.overlay:not([hidden]):not(.game-message)') || ev.ctrlKey || ev.metaKey) return;

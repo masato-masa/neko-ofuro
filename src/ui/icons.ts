@@ -47,3 +47,5 @@ export const iconDrop = (): string =>
   '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 C6 4.6 3.6 6.6 3.6 9.6 a4.4 4.4 0 0 0 8.8 0 C12.4 6.6 10 4.6 8 1.6 Z" fill="currentColor" /><path d="M6 10 a2.2 2.2 0 0 0 1.6 2.1" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round" /></svg>';
 export const iconBubble = (): string =>
   '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M5.4 7 a2.9 2.9 0 0 1 1.6 -1.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>';
+export const iconPaw = (filled: boolean): string =>
+  `<svg class="paw" viewBox="0 0 24 24" aria-hidden="true"><g fill="${filled ? '#B07A86' : '#E4DCD5'}"><ellipse cx="7.6" cy="7.2" rx="2.2" ry="2.9"/><ellipse cx="16.4" cy="7.2" rx="2.2" ry="2.9"/><ellipse cx="3.6" cy="12.6" rx="2" ry="2.5"/><ellipse cx="20.4" cy="12.6" rx="2" ry="2.5"/><path d="M12 11.6 c3.5 0 6.2 2.7 6.2 5.5 c0 2.2 -1.8 3.3 -3.7 3.3 c-1 0 -1.8 -0.4 -2.5 -0.4 s-1.5 0.4 -2.5 0.4 c-1.9 0 -3.7 -1.1 -3.7 -3.3 c0 -2.8 2.7 -5.5 6.2 -5.5 Z"/></g></svg>`;

@@ -139,16 +139,10 @@ export function bubbleCell(t: number, color = '', bad = false, fixed = false, th
   return o;
 }
 
-/** いわ 1 マス */
+/** いわ 1 マス（ChatGPT 製の岩の絵。じしゃくにゃんと同じシートから切り出し） */
 export function rockCell(t: number): string {
-  const p = t * 0.08;
-  const sw = Math.max(1.2, t * 0.045);
-  return (
-    `<ellipse cx="${t * 0.5}" cy="${t * 0.86}" rx="${t * 0.4}" ry="${t * 0.07}" fill="#000" fill-opacity=".14" />` +
-    `<path d="M${p} ${t * 0.8} Q${p * 0.6} ${t * 0.42} ${t * 0.28} ${t * 0.26} Q${t * 0.5} ${t * 0.1} ${t * 0.72} ${t * 0.24} Q${t - p * 0.5} ${t * 0.4} ${t - p} ${t * 0.8} Q${t * 0.5} ${t * 0.92} ${p} ${t * 0.8} Z" fill="url(#rockG)" stroke="#625d56" stroke-width="${sw}" stroke-linejoin="round" />` +
-    `<path d="M${t * 0.3} ${t * 0.42} q${t * 0.1} ${-t * 0.12} ${t * 0.22} -${t * 0.04}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="${Math.max(1, t * 0.05)}" stroke-linecap="round" />` +
-    `<path d="M${t * 0.52} ${t * 0.5} l${t * 0.08} ${t * 0.16} l${-t * 0.1} ${t * 0.1}" fill="none" stroke="#5a554e" stroke-opacity=".55" stroke-width="${Math.max(1, t * 0.035)}" stroke-linecap="round" stroke-linejoin="round" />`
-  );
+  const m = t * 0.06;
+  return `<image href="${artUrl('rock')}" x="${m}" y="${m}" width="${t - 2 * m}" height="${t - 2 * m}" preserveAspectRatio="xMidYMid meet" />`;
 }
 
 // ---- 猫（ChatGPT 製の 顔の 画像） ----

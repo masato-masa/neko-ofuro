@@ -374,8 +374,8 @@
 .lg-pic {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
 }
 .lg-svg {
   width: 100%;
@@ -405,7 +405,7 @@
   color: var(--title);
 }
 .lg-how {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   text-align: center;
   line-height: 1.2;
@@ -500,4 +500,21 @@
   .sheet .help-list {
     gap: 5px;
   }
+}
+
+.help-sub {
+  margin: 10px 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--title);
+}
+/* 難易度の肉球（2 行目。にゃんどくと同じ） */
+.difficulty-paws {
+  display: flex;
+  gap: 4px;
+}
+.paw {
+  width: 14px;
+  height: 14px;
+  display: block;
 }

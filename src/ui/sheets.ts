@@ -1,7 +1,7 @@
 // 遊びかた・設定・開発者メニュー。素の DOM で、開くときに作って body に足し、閉じるときに外す。
 import { animate } from 'motion';
 import { demoSvg, pieceSvg } from './art.ts';
-import { isOn, setOn, sfx } from './sfx.ts';
+import { isBgmOn, isOn, setBgmOn, setOn, sfx } from './sfx.ts';
 import { themeOf } from './theme.ts';
 import type { Progress } from './storage.ts';
 
@@ -49,7 +49,15 @@ export function openHelpSheet(wi = 0): void {
   const cols = items.length > 3 ? 3 : items.length;
   openSheet(
     `<h2 class="sheet-title">遊び方</h2>
-     <ul class="help-list" style="list-style:none;padding-left:0"><li>おふろごとに水の高さを決めます。猫の数字は、その行・列にある水のマスの数です。</li></ul>
+     <ul class="help-list">
+       <li>太い線で囲まれた一つ一つが、おふろです。</li>
+       <li>おふろの水は下からたまり、同じ行のマスは同じ高さになります。</li>
+       <li>猫の数字は、その行・列にある水のマスの数です。</li>
+       <li>数字が全部そろったらクリアです。</li>
+     </ul>
+     <div class="lg-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${items.join('')}</div>
+     <h3 class="help-sub">操作</h3>
+     <ul class="help-list"><li>「水」か「空気」を選んでマスをタップ。なぞるとまとめて置けます。</li></ul>
      <button class="sheet-btn sheet-close" type="button">閉じる</button>`,
   );
 }
@@ -61,6 +69,10 @@ export function openSettingsSheet(): void {
        <span>効果音</span>
        <button class="switch mute-toggle" type="button" role="switch" aria-checked="${isOn()}" aria-label="効果音の入切"></button>
      </div>
+     <div class="sheet-row static">
+       <span>BGM</span>
+       <button class="switch bgm-toggle" type="button" role="switch" aria-checked="${isBgmOn()}" aria-label="BGM の入切"></button>
+     </div>
      <button class="sheet-btn sheet-close" type="button">閉じる</button>`,
     (root) => {
       const t = root.querySelector<HTMLButtonElement>('.mute-toggle')!;
@@ -68,6 +80,12 @@ export function openSettingsSheet(): void {
         const next = !isOn();
         setOn(next);
         t.setAttribute('aria-checked', String(next));
+      });
+      const b = root.querySelector<HTMLButtonElement>('.bgm-toggle')!;
+      b.addEventListener('click', () => {
+        const nb = !isBgmOn();
+        setBgmOn(nb);
+        b.setAttribute('aria-checked', String(nb));
       });
     },
   );
