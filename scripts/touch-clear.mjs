@@ -1,6 +1,6 @@
 // 公開版（または dev）で 各ワールドの 1 面目と 最終面を、320×568 の タッチ（touchscreen.tap）だけで クリアする。
 //   node scripts/touch-clear.mjs <url> [面,面,…]   既定: 1-1,1-5,2-1,2-5,…,8-1,8-5
-// 正解の みずを、おふろの 行ごとに 1 マス（まんなかを）タップして おく。はじめの みずは 置かない。
+// 正解の みずを、おふろごとに いちばん 上の 行の 1 マスだけ タップして おく（下は 自動で 水に なる）。はじめの みずは 置かない。
 import { readFileSync } from 'node:fs';
 import { launch } from './pw.mjs';
 const [url = 'http://localhost:5433', list] = process.argv.slice(2);
@@ -24,14 +24,14 @@ for (const id of ids) {
   const g = await pg.evaluate(() => { const bd = document.querySelector('.board'), r = bd.getBoundingClientRect(); return { x: r.left + +bd.dataset.gx, y: r.top + +bd.dataset.gy, t: +bd.dataset.t, w: r.width, vw: innerWidth, h: r.height }; });
   const n = l.w;
   const t0 = Date.now();
-  const seen = new Set();
+  // 水を 置くと 同じ おふろの 下も 水に なるので、おふろごとに いちばん 上の 水の 行だけ タップする
+  const topOf = new Map();
   for (let i = 0; i < l.w * l.h; i++) {
     if (l.sol[i] !== '#' || l.giv[i] === 'w') continue;
-    const key = `${l.rm[i]}:${Math.floor(i / n)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    await pg.touchscreen.tap(g.x + ((i % n) + 0.5) * g.t, g.y + (Math.floor(i / n) + 0.5) * g.t);
+    const y = Math.floor(i / n);
+    if (!topOf.has(l.rm[i]) || y < topOf.get(l.rm[i]).y) topOf.set(l.rm[i], { y, i });
   }
+  for (const { i } of topOf.values()) await pg.touchscreen.tap(g.x + ((i % n) + 0.5) * g.t, g.y + (Math.floor(i / n) + 0.5) * g.t);
   await pg.waitForSelector('.game-message:not([hidden])', { timeout: 6000 }).catch(() => {});
   const done = await pg.evaluate(() => !document.querySelector('.game-message').hidden);
   const stars = await pg.evaluate(() => document.querySelector('.message-stars')?.textContent ?? '');

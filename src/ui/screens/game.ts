@@ -1,7 +1,7 @@
 import { getLevel, nextLevelId, worldIndexOf, ALL_LEVELS } from '../../levels.ts';
 import { R, cellsOf, doneLines, errorsOf, hintFor, initSv, isSolved, levelAllow, lineProgress, puzOf, svOf, tipFor, type Errs, type Hint } from '../../logic.ts';
 import { animate } from 'motion';
-import { bathCat, bubbleCell, bubUrl, clueCat, dropUrl, mix, noiseImage, rockCell, tileCell, winArtHtml, waterBoardCell } from '../art.ts';
+import { bathCat, bubbleCell, bubUrl, clueCat, dropUrl, mix, noiseImage, rockCell, tileCell, winArtHtml, waterBoardCell, waterPatterns } from '../art.ts';
 import { iconBack, iconBubble, iconDrop, iconGear, iconHelp, iconHint, iconPaw, iconReset, iconUndo } from '../icons.ts';
 import { applyBg, themeOf } from '../theme.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
@@ -20,7 +20,6 @@ const MAX_T = 64; // 1 マスの最大（px）
 const MIN_T = 22;
 const PAD_MIN = 3; // 盤の ふちの 余白（px）。すきまが あるときだけ PAD_MAX まで ひろげる
 const PAD_MAX = 14;
-const WAVE_MS = 2600; // 水面の 波が 1 まわりする 時間
 const SPRING_PUT = { type: 'spring', stiffness: 620, damping: 20, mass: 0.7 } as const; // にゃんどくの 猫を おく バネ
 const SPRING_MARK = { type: 'spring', stiffness: 760, damping: 28, mass: 0.6 } as const;
 const SPRING_CARD = { type: 'spring', stiffness: 420, damping: 26 } as const;
@@ -159,8 +158,23 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     return out;
   })();
   const editable = (i: number): boolean => !cleared && P.sOf[i]! >= 0 && !P.lock[P.sOf[i]!];
+  // 水は 下から たまるので、ルール上 決まる ところも 一緒に 変える:
+  // みず → 同じ おふろの それより 下も みず / くうき → それより 上も くうき / 消す → それより 上の みずも 消す。
+  // はじめの しるし（lock）の スライスは さわらない。
   const putSlice = (i: number, v: number): void => {
-    for (const c of P.sl[P.sOf[i]!]!.cells) st[c] = v;
+    const s0 = P.sOf[i]!;
+    const { reg, j } = P.sl[s0]!;
+    const ss = P.regSl[reg]!;
+    for (let k = 0; k < ss.length; k++) {
+      const s = ss[k]!;
+      if (s !== s0 && P.lock[s]) continue;
+      let nv = -1;
+      if (k === j) nv = v;
+      else if (v === 2 && k > j) nv = 2;
+      else if (v === 1 && k < j) nv = 1;
+      else if (v === 0 && k < j && st[P.sl[s]!.cells[0]!] === 2) nv = 0;
+      if (nv >= 0) for (const c of P.sl[s]!.cells) st[c] = nv;
+    }
   };
 
   // ---- 描く ----
@@ -174,6 +188,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     defs.innerHTML =
       th.tiles.map((c, k) => `<linearGradient id="tl${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(c, '#ffffff', 0.45)}"/><stop offset="1" stop-color="${mix(c, th.grout, 0.38)}"/></linearGradient>`).join('') +
       `<pattern id="nz" width="96" height="96" patternUnits="userSpaceOnUse"><image href="${noiseImage()}" width="96" height="96"/></pattern>` +
+      waterPatterns(gx, gy, t) +
       `<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${th.woodHi}"/><stop offset=".5" stop-color="${th.wood}"/><stop offset="1" stop-color="${th.woodLo}"/></linearGradient>`;
     let f = '';
     const lane = Math.min(10, g / 2);
@@ -238,16 +253,14 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       y1.set(r, Math.max(y1.get(r) ?? -1, oy(i) + t));
     }
     defsW.innerHTML = [...y0].map(([r, a]) => `<linearGradient id="wg${r}" gradientUnits="userSpaceOnUse" x1="0" y1="${a}" x2="0" y2="${y1.get(r)! + t * 0.2}"><stop offset="0" stop-color="${th.water[0]}"/><stop offset=".5" stop-color="${th.water[1]}"/><stop offset="1" stop-color="${th.water[2]}"/></linearGradient>`).join('');
-    const phase = performance.now() % WAVE_MS;
     const now = new Set<number>();
     let k = 0;
     for (let i = 0; i < P.N; i++) {
       if (st[i] !== 2) continue;
       now.add(i);
       const up = i >= w && rc(i - w) === rc(i) && st[i - w] === 2;
-      const left = i % w > 0 && rc(i - 1) === rc(i) && st[i - 1] === 2;
       const grp = mk('g', { 'data-role': 'puddle', 'data-cell': i }, gPud);
-      grp.innerHTML = `<g class="pc-in" style="transform-origin:${ox(i) + t / 2}px ${oy(i) + t}px">${waterBoardCell(ox(i), oy(i), t, { top: !up, bad: errs.cells.has(i), fixed: P.lock[P.sOf[i]!] === 2, gid: `wg${rc(i)}`, th, phase, k: i, lit: !left, anim: !noMotion })}</g>`;
+      grp.innerHTML = `<g class="pc-in" style="transform-origin:${ox(i) + t / 2}px ${oy(i) + t}px">${waterBoardCell(ox(i), oy(i), t, { top: !up, bad: errs.cells.has(i), fixed: P.lock[P.sOf[i]!] === 2, gid: `wg${rc(i)}`, th })}</g>`;
       if (animateNew && !noMotion && !wetEls.has(i)) animate(grp.firstElementChild as SVGElement, { scaleY: [0.35, 1], scaleX: [0.94, 1], opacity: [0.3, 1] }, { ...SPRING_PUT, delay: Math.min(k++, 6) * 0.02 });
     }
     wetEls.clear();

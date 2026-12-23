@@ -1,5 +1,7 @@
 // 猫・桶・しゃぼん玉は ChatGPT で 生成した 画像（public/art/*.webp。scripts/slice-art.mjs で 切り出す）。
-// 盤は コード製の SVG: おふろ = 目地つきの タイル + 木の ふち。みず = 湯（グラデーション・水面の 波）。くうき = しゃぼん玉。いわ = 石。
+// みずも ChatGPT 製（water-body = お湯の地、water-top = 水面の帯。scripts/water-art.mjs で 明るさだけの 灰色に）。
+// 色は ワールドごとの フィルター（wf0〜wf7）で water / foam の 色に 塗りかえる。
+// 盤の タイル・木の ふち・くうきの しるしは コード製の SVG。
 // かず = 猫の 顔の 画像 + 数字。
 import { THEMES, type Theme } from './theme.ts';
 
@@ -24,7 +26,7 @@ export const dropUrl = (i: number): string => artUrl(`drop${i % DROPS}`);
 /** 画像を 先に 読んでおく（盤を 描きなおしたときに ちらつかない） */
 export function preloadArt(): void {
   if (typeof Image === 'undefined') return;
-  const names = ['tub-cat-happy', 'tub-cat-open', ...Array.from({ length: COATS }, (_, i) => `coat${i}`), ...Array.from({ length: BUBS }, (_, i) => `bub${i}`), ...Array.from({ length: DROPS }, (_, i) => `drop${i}`)];
+  const names = ['tub-cat-happy', 'tub-cat-open', 'water-body', 'water-top', ...Array.from({ length: COATS }, (_, i) => `coat${i}`), ...Array.from({ length: BUBS }, (_, i) => `bub${i}`), ...Array.from({ length: DROPS }, (_, i) => `drop${i}`)];
   for (const n of names) new Image().src = artUrl(n);
 }
 
@@ -37,10 +39,30 @@ export function installDefs(): void {
     ${Array.from({ length: COATS }, (_, i) => sym(`coat${i}`, artUrl(`coat${i}`))).join('')}
     <radialGradient id="bubG" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".72" stop-color="#d9f1ff" stop-opacity=".28"/><stop offset="1" stop-color="#8ccff2" stop-opacity=".7"/></radialGradient>
     <linearGradient id="rockG" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#d4cfc5"/><stop offset=".55" stop-color="#a5a097"/><stop offset="1" stop-color="#76716a"/></linearGradient>
-    <linearGradient id="wgM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${TH0.water[0]}"/><stop offset=".55" stop-color="${TH0.water[1]}"/><stop offset="1" stop-color="${TH0.water[2]}"/></linearGradient>
+    ${THEMES.map((th, k) => waterFilter(`wf${k}`, th)).join('')}
+    <pattern id="wpbM" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${artUrl('water-body')}" width="2" height="2" preserveAspectRatio="none"/></pattern>
+    <pattern id="wptM" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${artUrl('water-top')}" width="${TOP_AR}" height="1" preserveAspectRatio="none"/></pattern>
   </defs></svg>`;
   document.body.appendChild(d.firstElementChild!);
   preloadArt();
+}
+/** 水面の帯の 横:縦（public/art/water-top.webp） */
+export const TOP_AR = 1438 / 480;
+/** ワールドの 水の 色の フィルター id（灰色の 水の 絵を water / foam の 色へ） */
+export const waterFilterId = (th: Theme): string => `wf${Math.max(0, THEMES.indexOf(th))}`;
+function waterFilter(id: string, th: Theme): string {
+  const stops = [mix(th.water[1], th.water[2], 0.55), th.water[1], th.water[0], th.foam];
+  const ch = (k: number): string => stops.map((c) => (parseInt(c.slice(1 + k * 2, 3 + k * 2), 16) / 255).toFixed(3)).join(' ');
+  return `<filter id="${id}" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="${ch(0)}"/><feFuncG type="table" tableValues="${ch(1)}"/><feFuncB type="table" tableValues="${ch(2)}"/></feComponentTransfer></filter>`;
+}
+/** 盤の 水の 模様（盤の 左上に そろえて しきつめる。drawFloor の defs に 入れる） */
+export function waterPatterns(gx: number, gy: number, t: number): string {
+  const b = t * 2;
+  const tw = t * TOP_AR;
+  return (
+    `<pattern id="wpb" patternUnits="userSpaceOnUse" x="${gx}" y="${gy}" width="${b}" height="${b}"><image href="${artUrl('water-body')}" width="${b}" height="${b}" preserveAspectRatio="none"/></pattern>` +
+    `<pattern id="wpt" patternUnits="userSpaceOnUse" x="${gx}" y="${gy}" width="${tw}" height="${t}"><image href="${artUrl('water-top')}" width="${tw}" height="${t}" preserveAspectRatio="none"/></pattern>`
+  );
 }
 const wrap = (w: number, h: number, body: string, cls = ''): string => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" class="${cls}">${body}</svg>`;
 
@@ -81,45 +103,22 @@ export function tileCell(x: number, y: number, t: number, tint: number, th: Them
   );
 }
 
-/** 盤の 水 1 マス（絶対座標）。gid = その おふろの 水の グラデーション。top = 水面。 */
-export function waterBoardCell(x: number, y: number, t: number, o: { top: boolean; bad: boolean; fixed: boolean; gid: string; th: Theme; phase: number; k: number; lit: boolean; anim: boolean }): string {
+/** 盤の 水 1 マス（絶対座標）。gid = その おふろの 深さの グラデーション（うすく 重ねる）。top = 水面。 */
+export function waterBoardCell(x: number, y: number, t: number, o: { top: boolean; bad: boolean; fixed: boolean; gid: string; th: Theme }): string {
   const { th } = o;
-  const bad = o.bad;
-  let s = `<rect x="${x}" y="${y}" width="${t + 0.6}" height="${t + 0.6}" fill="${bad ? '#f7cfc4' : `url(#${o.gid})`}" />`;
-  // 水の 中の ゆらぎの 線（マスごとに すこし ずらす）
-  const off = ((o.k * 37) % 5) * 0.035 * t;
-  s += `<path d="M${x + t * 0.14 + off} ${y + t * 0.64} q${t * 0.09} ${-t * 0.08} ${t * 0.18} 0 t${t * 0.18} 0 t${t * 0.18} 0" fill="none" stroke="${bad ? '#e08a76' : '#ffffff'}" stroke-opacity="${bad ? 0.7 : 0.38}" stroke-width="${Math.max(1, t * 0.04)}" stroke-linecap="round" />`;
-  if (o.lit) s += `<rect x="${x + t * 0.1}" y="${y + t * (o.top ? 0.36 : 0.14)}" width="${Math.max(1.5, t * 0.06)}" height="${t * (o.top ? 0.34 : 0.5)}" rx="${t * 0.03}" fill="#fff" fill-opacity=".3" />`;
-  if (o.top) {
-    const y0 = t * 0.2;
-    const a = t * 0.065;
-    const seg = t * 0.25;
-    const wave = (yy: number, n: number): string => `M0 ${yy}` + `q${seg / 2} ${-a * 2} ${seg} 0` + `t${seg} 0`.repeat(n - 1);
-    const dur = o.anim ? `animation-delay:${-o.phase}ms;--wl:${t * 0.5}px;` : '';
-    const cls = o.anim ? ' wv' : '';
-    const edge = bad ? '#c4553e' : th.edge;
-    s +=
-      `<svg x="${x}" y="${y}" width="${t}" height="${t * 0.55}" overflow="hidden" style="overflow:hidden">` +
-      `<g class="wv2${o.anim ? ' wvb' : ''}" style="${dur}"><path d="${wave(y0 + t * 0.1, 6)}" fill="none" stroke="${th.foam}" stroke-opacity=".75" stroke-width="${Math.max(1.2, t * 0.06)}" stroke-linecap="round" /></g>` +
-      `<g class="wv1${cls}" style="${dur}"><path d="${wave(y0, 6)} V0 H0 Z" fill="${bad ? '#fdeae4' : th.foam}" fill-opacity=".92" /><path d="${wave(y0, 6)}" fill="none" stroke="${edge}" stroke-width="${Math.max(1.3, t * 0.055)}" stroke-linecap="round" /></g>` +
-      `</svg>`;
-  }
-  if (o.fixed) s += `<circle cx="${x + t * 0.84}" cy="${y + t * 0.84}" r="${Math.max(2.2, t * 0.085)}" fill="#fff" stroke="${bad ? '#c4553e' : th.edge}" stroke-width="${Math.max(1.2, t * 0.04)}" />`;
+  const s0 = t + 0.6;
+  let s = `<rect x="${x}" y="${y}" width="${s0}" height="${s0}" fill="url(#${o.top ? 'wpt' : 'wpb'})" filter="url(#${waterFilterId(th)})" />`;
+  const y0 = y + (o.top ? t * 0.27 : 0);
+  s += `<rect x="${x}" y="${y0}" width="${s0}" height="${y + s0 - y0}" fill="url(#${o.gid})" fill-opacity=".26" />`;
+  if (o.bad) s += `<rect x="${x}" y="${y0}" width="${s0}" height="${y + s0 - y0}" fill="#f08a72" fill-opacity=".5" />`;
+  if (o.fixed) s += `<circle cx="${x + t * 0.84}" cy="${y + t * 0.84}" r="${Math.max(2.2, t * 0.085)}" fill="#fff" stroke="${o.bad ? '#c4553e' : th.edge}" stroke-width="${Math.max(1.2, t * 0.04)}" />`;
   return s;
 }
 
 /** みずの 1 マス（0,0 〜 t,t）。あそびかた・ヘルプ・小さな 盤の 絵用（動かない） */
 export function waterCell(t: number, top: boolean, bad = false, fixed = false, th: Theme = TH0): string {
-  const g = bad ? '#f7cfc4' : 'url(#wgM)';
-  let o = `<rect x="0" y="0" width="${t}" height="${t}" fill="${g}" />`;
-  o += `<path d="M${t * 0.16} ${t * 0.64} q${t * 0.1} ${-t * 0.08} ${t * 0.2} 0 t${t * 0.2} 0 t${t * 0.2} 0" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="${Math.max(1, t * 0.045)}" stroke-linecap="round" />`;
-  if (top) {
-    const y = t * 0.2;
-    const a = t * 0.065;
-    const q = `M0 ${y} q${t * 0.125} ${-a * 2} ${t * 0.25} 0 t${t * 0.25} 0 t${t * 0.25} 0 t${t * 0.25} 0`;
-    o += `<path d="${q} V0 H0 Z" fill="${bad ? '#fdeae4' : th.foam}" fill-opacity=".92" />`;
-    o += `<path d="${q}" fill="none" stroke="${bad ? '#c4553e' : th.edge}" stroke-width="${Math.max(1, t * 0.055)}" stroke-linecap="round" />`;
-  }
+  let o = `<rect x="0" y="0" width="${t}" height="${t}" fill="url(#${top ? 'wptM' : 'wpbM'})" filter="url(#${waterFilterId(th)})" />`;
+  if (bad) o += `<rect x="0" y="${top ? t * 0.27 : 0}" width="${t}" height="${top ? t * 0.73 : t}" fill="#f08a72" fill-opacity=".5" />`;
   if (fixed) o += `<circle cx="${t * 0.84}" cy="${t * 0.84}" r="${Math.max(2, t * 0.085)}" fill="#fff" stroke="${bad ? '#c4553e' : th.edge}" stroke-width="${Math.max(1, t * 0.04)}" />`;
   return o;
 }
@@ -167,6 +166,7 @@ export function clueCat(t: number, label: string, variant: number, state: 'norma
   return o;
 }
 
+let bowlSeq = 0;
 /** 湯あがりの 猫（クリアで おふろごとに 出る）。顔の 画像が 水に つかっている */
 export function bathCat(t: number, variant: number, th: Theme): string {
   const v = variant % COATS;
@@ -175,12 +175,15 @@ export function bathCat(t: number, variant: number, th: Theme): string {
   const sw = Math.max(1.1, t * 0.04);
   const wy = t * 0.6;
   let o = `<use href="#coat${v}" x="${cx - sz / 2}" y="${wy - sz * 0.76}" width="${sz}" height="${sz}" />`;
-  // 水が あごから 下を かくす（おわん型）
+  // 水が あごから 下を かくす（おわん型。中身は 水面の 絵）
   const u = t * 0.225;
   const x0 = cx - u * 2;
   const wave = `M${x0} ${wy} q${u / 2} ${-u * 0.3} ${u} 0 t${u} 0 t${u} 0 t${u} 0`;
   const bowl = `${wave} C${cx + u * 2} ${wy + t * 0.34} ${x0} ${wy + t * 0.34} ${x0} ${wy} Z`;
-  o += `<path d="${bowl}" fill="${th.water[1]}" fill-opacity=".9" /><path d="${wave}" fill="none" stroke="${th.edge}" stroke-width="${sw}" stroke-linecap="round" />`;
+  const id = `bw${bowlSeq++}`;
+  const hh = t * 0.62;
+  o += `<clipPath id="${id}"><path d="${bowl}" /></clipPath><g clip-path="url(#${id})"><image href="${artUrl('water-top')}" x="${x0 - u}" y="${wy - hh * 0.27}" width="${hh * TOP_AR}" height="${hh}" preserveAspectRatio="none" filter="url(#${waterFilterId(th)})" /></g>`;
+  o += `<path d="${wave}" fill="none" stroke="${th.foam}" stroke-opacity=".8" stroke-width="${sw}" stroke-linecap="round" />`;
   return o;
 }
 

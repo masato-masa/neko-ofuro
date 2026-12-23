@@ -57,7 +57,7 @@ export function openHelpSheet(wi = 0): void {
      </ul>
      <div class="lg-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${items.join('')}</div>
      <h3 class="help-sub">操作</h3>
-     <ul class="help-list"><li>「水」か「空気」を選んでマスをタップ。なぞるとまとめて置けます。</li></ul>
+     <ul class="help-list"><li>「水」か「空気」を選んでマスをタップ。なぞるとまとめて置けます。</li><li>水を置くと、同じおふろのその下にも水が入ります。空気はその上まで入ります。</li></ul>
      <button class="sheet-btn sheet-close" type="button">閉じる</button>`,
   );
 }
